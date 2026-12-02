@@ -1,0 +1,128 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Dark palette: Fork-like colors sampled from a screenshot; light palette approximated. -->
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <Color x:Key="Color.Window">#FFF5F5F5</Color>
+      <Color x:Key="Color.WindowBorder">#FFC8C8C8</Color>
+      <Color x:Key="Color.TitleBar">#FFFFFFFF</Color>
+      <Color x:Key="Color.ToolBar">#FFF5F5F5</Color>
+      <Color x:Key="Color.Popup">#FFFFFFFF</Color>
+      <Color x:Key="Color.PopupBorder">#FFD6D6D6</Color>
+      <Color x:Key="Color.Contents">#FFFFFFFF</Color>
+      <Color x:Key="Color.Badge">#FFDCDCDC</Color>
+      <Color x:Key="Color.BadgeFG">#FF1F1F1F</Color>
+      <Color x:Key="Color.Conflict">#FF836C2E</Color>
+      <Color x:Key="Color.Conflict.Foreground">#FFFFFFFF</Color>
+      <Color x:Key="Color.Conflict.MineBG">#40146FF4</Color>
+      <Color x:Key="Color.Conflict.TheirsBG">#40FF8C00</Color>
+      <Color x:Key="Color.Border0">#FFDCDCDC</Color>
+      <Color x:Key="Color.Border1">#FFA4A4A4</Color>
+      <Color x:Key="Color.Border2">#FFE6E6E6</Color>
+      <Color x:Key="Color.FlatButton.Background">#FFF0F0F0</Color>
+      <Color x:Key="Color.FlatButton.BackgroundHovered">#FFE6E6E6</Color>
+      <Color x:Key="Color.FlatButton.FloatingBorder">#FFC8C8C8</Color>
+      <Color x:Key="Color.FG1">#FF1F1F1F</Color>
+      <Color x:Key="Color.FG2">#FF6B6B6B</Color>
+      <Color x:Key="Color.Diff.EmptyBG">#10000000</Color>
+      <Color x:Key="Color.Diff.AddedBG">#80CDEBD0</Color>
+      <Color x:Key="Color.Diff.DeletedBG">#80F9C9C9</Color>
+      <Color x:Key="Color.Diff.AddedHighlight">#A7E1A7</Color>
+      <Color x:Key="Color.Diff.DeletedHighlight">#F19B9D</Color>
+      <Color x:Key="Color.Diff.BlockBorderHighlight">#FF146FF4</Color>
+      <Color x:Key="Color.Link">#FF146FF4</Color>
+      <Color x:Key="Color.InlineCode">#FFEDEDED</Color>
+      <Color x:Key="Color.InlineCodeFG">#FF1F1F1F</Color>
+      <Color x:Key="Color.SubPanel">#FFFFFFFF</Color>
+      <Color x:Key="Color.Accent">#FF146FF4</Color>
+      <Color x:Key="Color.AccentHovered">#FFE3EDFD</Color>
+      <Color x:Key="SystemAccentColor">#FF146FF4</Color>
+      <Color x:Key="SystemAccentColorDark1">#FF0F5BCB</Color>
+      <Color x:Key="SystemAccentColorDark2">#FF0B48A3</Color>
+      <Color x:Key="SystemAccentColorDark3">#FF07357A</Color>
+      <Color x:Key="SystemAccentColorLight1">#FF4A8FF6</Color>
+      <Color x:Key="SystemAccentColorLight2">#FF7FB0F8</Color>
+      <Color x:Key="SystemAccentColorLight3">#FFB4D0FB</Color>
+      <Color x:Key="Color.Selection">#FFD5E6F7</Color>
+    </ResourceDictionary>
+
+    <ResourceDictionary x:Key="Dark">
+      <Color x:Key="Color.Window">#FF2C2C2D</Color>
+      <Color x:Key="Color.WindowBorder">#FF000000</Color>
+      <Color x:Key="Color.TitleBar">#FF101010</Color>
+      <Color x:Key="Color.ToolBar">#FF1A1A1A</Color>
+      <Color x:Key="Color.Popup">#FF2C2C2D</Color>
+      <Color x:Key="Color.PopupBorder">#FF3B3B3B</Color>
+      <Color x:Key="Color.Contents">#FF212121</Color>
+      <Color x:Key="Color.Badge">#FF4A4A4A</Color>
+      <Color x:Key="Color.BadgeFG">#FFEFEFEF</Color>
+      <Color x:Key="Color.Conflict">#FFFBCF55</Color>
+      <Color x:Key="Color.Conflict.Foreground">#FF171717</Color>
+      <Color x:Key="Color.Conflict.MineBG">#4050AFE0</Color>
+      <Color x:Key="Color.Conflict.TheirsBG">#40FF8C00</Color>
+      <Color x:Key="Color.Border0">#FF101010</Color>
+      <Color x:Key="Color.Border1">#FF5A5A5A</Color>
+      <Color x:Key="Color.Border2">#FF3B3B3B</Color>
+      <Color x:Key="Color.FlatButton.Background">#FF3A3A3A</Color>
+      <Color x:Key="Color.FlatButton.BackgroundHovered">#FF454545</Color>
+      <Color x:Key="Color.FlatButton.FloatingBorder">#FF5A5A5A</Color>
+      <Color x:Key="Color.FG1">#FFEDEDED</Color>
+      <Color x:Key="Color.FG2">#FF9C9C9C</Color>
+      <Color x:Key="Color.Diff.EmptyBG">#3C000000</Color>
+      <Color x:Key="Color.Diff.AddedBG">#C0345A3A</Color>
+      <Color x:Key="Color.Diff.DeletedBG">#C0663B3B</Color>
+      <Color x:Key="Color.Diff.AddedHighlight">#A0308D3C</Color>
+      <Color x:Key="Color.Diff.DeletedHighlight">#A09F4247</Color>
+      <Color x:Key="Color.Diff.BlockBorderHighlight">#FF50AFE0</Color>
+      <Color x:Key="Color.Link">#FF3EA5FF</Color>
+      <Color x:Key="Color.InlineCode">#FF3A3A3A</Color>
+      <Color x:Key="Color.InlineCodeFG">#FFDEDEDE</Color>
+      <Color x:Key="Color.SubPanel">#FF333333</Color>
+      <Color x:Key="Color.Accent">#FF50AFE0</Color>
+      <Color x:Key="Color.AccentHovered">#FF3F3F3F</Color>
+      <Color x:Key="SystemAccentColor">#FF50AFE0</Color>
+      <Color x:Key="SystemAccentColorDark1">#FF3A97CA</Color>
+      <Color x:Key="SystemAccentColorDark2">#FF2A7FB0</Color>
+      <Color x:Key="SystemAccentColorDark3">#FF1D6690</Color>
+      <Color x:Key="SystemAccentColorLight1">#FF6FBEE7</Color>
+      <Color x:Key="SystemAccentColorLight2">#FF91CEEE</Color>
+      <Color x:Key="SystemAccentColorLight3">#FFB4DEF4</Color>
+      <Color x:Key="Color.Selection">#FF525252</Color>
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
+  <SolidColorBrush x:Key="Brush.Window" Color="{DynamicResource Color.Window}"/>
+  <SolidColorBrush x:Key="Brush.WindowBorder" Color="{DynamicResource Color.WindowBorder}"/>
+  <SolidColorBrush x:Key="Brush.TitleBar" Color="{DynamicResource Color.TitleBar}"/>
+  <SolidColorBrush x:Key="Brush.ToolBar" Color="{DynamicResource Color.ToolBar}"/>
+  <SolidColorBrush x:Key="Brush.Popup" Color="{DynamicResource Color.Popup}"/>
+  <SolidColorBrush x:Key="Brush.PopupBorder" Color="{DynamicResource Color.PopupBorder}"/>
+  <SolidColorBrush x:Key="Brush.Contents" Color="{DynamicResource Color.Contents}"/>
+  <SolidColorBrush x:Key="Brush.Badge" Color="{DynamicResource Color.Badge}"/>
+  <SolidColorBrush x:Key="Brush.BadgeFG" Color="{DynamicResource Color.BadgeFG}"/>
+  <SolidColorBrush x:Key="Brush.Conflict" Color="{DynamicResource Color.Conflict}"/>
+  <SolidColorBrush x:Key="Brush.Conflict.Foreground" Color="{DynamicResource Color.Conflict.Foreground}"/>
+  <SolidColorBrush x:Key="Brush.Conflict.MineBG" Color="{DynamicResource Color.Conflict.MineBG}"/>
+  <SolidColorBrush x:Key="Brush.Conflict.TheirsBG" Color="{DynamicResource Color.Conflict.TheirsBG}"/>
+  <SolidColorBrush x:Key="Brush.Border0" Color="{DynamicResource Color.Border0}"/>
+  <SolidColorBrush x:Key="Brush.Border1" Color="{DynamicResource Color.Border1}"/>
+  <SolidColorBrush x:Key="Brush.Border2" Color="{DynamicResource Color.Border2}"/>
+  <SolidColorBrush x:Key="Brush.FlatButton.Background" Color="{DynamicResource Color.FlatButton.Background}"/>
+  <SolidColorBrush x:Key="Brush.FlatButton.BackgroundHovered" Color="{DynamicResource Color.FlatButton.BackgroundHovered}"/>
+  <SolidColorBrush x:Key="Brush.FlatButton.FloatingBorder" Color="{DynamicResource Color.FlatButton.FloatingBorder}"/>
+  <SolidColorBrush x:Key="Brush.FG1" Color="{DynamicResource Color.FG1}"/>
+  <SolidColorBrush x:Key="Brush.FG2" Color="{DynamicResource Color.FG2}"/>
+  <SolidColorBrush x:Key="Brush.Accent" Color="{DynamicResource Color.Accent}"/>
+  <SolidColorBrush x:Key="Brush.Selection" Color="{DynamicResource Color.Selection}"/>
+  <SolidColorBrush x:Key="Brush.AccentHovered" Color="{DynamicResource Color.AccentHovered}"/>
+  <SolidColorBrush x:Key="Brush.Diff.EmptyBG" Color="{DynamicResource Color.Diff.EmptyBG}"/>
+  <SolidColorBrush x:Key="Brush.Diff.AddedBG" Color="{DynamicResource Color.Diff.AddedBG}"/>
+  <SolidColorBrush x:Key="Brush.Diff.DeletedBG" Color="{DynamicResource Color.Diff.DeletedBG}"/>
+  <SolidColorBrush x:Key="Brush.Diff.AddedHighlight" Color="{DynamicResource Color.Diff.AddedHighlight}"/>
+  <SolidColorBrush x:Key="Brush.Diff.DeletedHighlight" Color="{DynamicResource Color.Diff.DeletedHighlight}"/>
+  <SolidColorBrush x:Key="Brush.Diff.BlockBorderHighlight" Color="{DynamicResource Color.Diff.BlockBorderHighlight}"/>
+  <SolidColorBrush x:Key="Brush.Link" Color="{DynamicResource Color.Link}"/>
+  <SolidColorBrush x:Key="Brush.InlineCode" Color="{DynamicResource Color.InlineCode}"/>
+  <SolidColorBrush x:Key="Brush.InlineCodeFG" Color="{DynamicResource Color.InlineCodeFG}"/>
+  <SolidColorBrush x:Key="Brush.SubPanel" Color="{DynamicResource Color.SubPanel}"/>
+</ResourceDictionary>

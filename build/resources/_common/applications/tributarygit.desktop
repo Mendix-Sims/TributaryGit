@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=TributaryGit
+Comment=Git client that understands Mendix apps
+Exec=/opt/tributarygit/tributarygit %u
+Icon=/usr/share/icons/tributarygit.png
+Terminal=false
+Type=Application
+Categories=Development
+MimeType=inode/directory;

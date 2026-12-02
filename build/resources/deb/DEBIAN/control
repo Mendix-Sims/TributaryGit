@@ -1,0 +1,9 @@
+Package: tributarygit
+Version: 2025.10
+Priority: optional
+Depends: libx11-6, libice6, libsm6, @ICU_DEPS@, xdg-utils
+Architecture: amd64
+Installed-Size: 60440
+Maintainer: TributaryGit Maintainers <maintainers@tributarygit.invalid>
+Description: Git client that understands Mendix apps
+ Free, open-source Git client with Mendix model awareness. Based on SourceGit.

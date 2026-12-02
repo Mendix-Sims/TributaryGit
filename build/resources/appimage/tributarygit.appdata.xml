@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+    <id>com.tributarygit.TributaryGit</id>
+    <metadata_license>MIT</metadata_license>
+    <project_license>MIT</project_license>
+    <name>TributaryGit</name>
+    <summary>Git client that understands Mendix apps</summary>
+    <description>
+        <p>TributaryGit is a free, open-source Git client with a Mendix layer: it reads Mendix app models so commit history, changes and diffs show which pages, microflows and entities changed. Based on SourceGit.</p>
+        <p>Highlights</p>
+        <ul>
+            <li>Mendix apps: Studio Pro version badge, model changes per commit, Studio Pro-style model diff</li>
+            <li>Mendix apps: model documents grouped by module, guard rails for model files, Studio Pro commit metadata</li>
+            <li>Commit graph with collapsible merges and an interactive merge preview</li>
+            <li>Supports Windows/macOS/Linux</li>
+            <li>Opensource/Free</li>
+            <li>Fast</li>
+            <li>Deutsch/English/Español/Français/Italiano/Português/Русский/Українська/简体中文/繁體中文/日本語/தமிழ் (Tamil)/한국어</li>
+            <li>Built-in light/dark themes</li>
+            <li>Customize theme</li>
+            <li>Visual commit graph</li>
+            <li>Supports SSH access with each remote</li>
+            <li>GIT commands with GUI</li>
+            <li>Clone/Fetch/Pull/Push...</li>
+            <li>Merge/Rebase/Reset/Revert/Cherry-pick...</li>
+            <li>Amend/Reword/Squash</li>
+            <li>Interactive rebase</li>
+            <li>Branches</li>
+            <li>Remotes</li>
+            <li>Tags</li>
+            <li>Stashes</li>
+            <li>Submodules</li>
+            <li>Worktrees</li>
+            <li>Archive</li>
+            <li>Diff</li>
+            <li>Save as patch/apply</li>
+            <li>File histories</li>
+            <li>Blame</li>
+            <li>Revision Diffs</li>
+            <li>Branch Diff</li>
+            <li>Image Diff - Side-By-Side/Swipe/Blend</li>
+            <li>Git command logs</li>
+            <li>Search commits</li>
+            <li>GitFlow</li>
+            <li>Git LFS</li>
+            <li>Bisect</li>
+            <li>Issue Link</li>
+            <li>Workspace</li>
+            <li>Custom Action</li>
+            <li>AI-generated commit messages (OpenAI-compatible services, including Claude)</li>
+        </ul>
+    </description>
+    <url type="bugtracker">https://github.com/Mendix-Sims/TributaryGit/issues</url>
+    <url type="help">https://github.com/Mendix-Sims/TributaryGit/issues</url>
+    <url type="vcs-browser">https://github.com/Mendix-Sims/TributaryGit</url>
+    <launchable type="desktop-id">com.tributarygit.TributaryGit.desktop</launchable>
+    <developer id="io.github">
+        <name>TributaryGit</name>
+    </developer>
+    <branding>
+        <color type="primary" scheme_preference="light">#2E86F5</color>
+        <color type="primary" scheme_preference="dark">#2E86F5</color>
+    </branding>
+    <content_rating type="oars-1.1" />
+</component>
