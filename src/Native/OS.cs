@@ -224,10 +224,11 @@ namespace TributaryGit.Native
             _backend.SetupWindow(window);
         }
 
-        public static void LogException(Exception ex)
+        /// <returns>The crash log file, or null.</returns>
+        public static string LogException(Exception ex)
         {
             if (ex == null)
-                return;
+                return null;
 
             var crashDir = Path.Combine(BasicDirectories.CacheDir, "crashes");
             if (!Directory.Exists(crashDir))
@@ -251,6 +252,7 @@ namespace TributaryGit.Native
             writer.WriteLine();
             writer.WriteLine(ex);
             writer.Flush();
+            return file;
         }
 
         public static string FindGitExecutable()

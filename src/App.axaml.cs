@@ -35,6 +35,10 @@ namespace TributaryGit
                 e.SetObserved();
             };
 
+            // Missing DLLs (e.g. only the .exe was copied) would otherwise make the app close silently.
+            if (!Native.StartupGuard.CheckNativeLibraries())
+                return;
+
             try
             {
                 if (TryLaunchAsRebaseTodoEditor(args, out int exitTodo))
@@ -46,7 +50,8 @@ namespace TributaryGit
             }
             catch (Exception ex)
             {
-                Native.OS.LogException(ex);
+                var crashLog = Native.OS.LogException(ex);
+                Native.StartupGuard.ReportStartupFailure(ex, crashLog);
             }
         }
 

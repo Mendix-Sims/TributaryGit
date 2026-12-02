@@ -61,7 +61,10 @@ git clone --recurse-submodules <this repository>
 dotnet run --project src/TributaryGit.csproj
 ```
 
-Or start a built `TributaryGit.exe` directly. Open a repository with **Open Local Repository** (or drag a folder onto
+Or start a built `TributaryGit.exe` directly. On Windows the exe needs the DLLs next to it (`libSkiaSharp.dll`,
+`libHarfBuzzSharp.dll`, `av_libglesv2.dll`, `e_sqlite3.dll`, `libonigwrap.dll`): to use it on another PC, copy the whole
+folder or extract the complete `TributaryGit-win-x64.zip` — never just the `.exe`. If files are missing, TributaryGit
+says which ones instead of starting. Open a repository with **Open Local Repository** (or drag a folder onto
 the window), or pass a path on the command line.
 
 ### Sign in to Mendix Team Server
