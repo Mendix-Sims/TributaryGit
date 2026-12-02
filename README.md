@@ -5,7 +5,7 @@
 <h1 align="center">TributaryGit</h1>
 
 <p align="center"><b>A Git client that understands Mendix apps.</b><br>
-Windows · macOS · Linux — free and open source (MIT), based on <a href="https://github.com/sourcegit-org/sourcegit">SourceGit</a>.</p>
+Windows · macOS · Linux — free and open source (MIT).</p>
 
 ---
 
@@ -191,8 +191,7 @@ Notes:
 
 ### Look and feel
 
-- Dark and light themes that **follow the system setting**; selectable in *Preferences → Appearance*; custom theme
-  overrides (the [sourcegit-theme](https://github.com/sourcegit-org/sourcegit-theme) packs work).
+- Dark and light themes that **follow the system setting**; selectable in *Preferences → Appearance*.
 - **Fluent UI** outline icons, labelled toolbar (Fetch, Pull, Push, Stash, Patch, Branch, Git-Flow, LFS, Bisect,
   Actions, Cleanup).
 - **Initials avatars** on coloured squares (or real avatars where available), flat **status badges** (M, +, −, →, ?),
@@ -231,8 +230,7 @@ Repository content — model files, `.git/config`, remote names, file paths — 
 - Paths with line breaks are rejected by the blob reader; only files with exactly the `.mpr` extension are opened in
   Studio Pro; the App ID must be a real GUID before it is used in a Portal URL.
 - The `.mpr` is always read from a temporary copy in read-only mode, never in place.
-- No update check or telemetry contacts any server. Avatars may be fetched from Gravatar/GitHub (hashed e-mail),
-  as in SourceGit.
+- No update check or telemetry contacts any server. Avatars may be fetched from Gravatar/GitHub (hashed e-mail).
 - Single-instance messaging is restricted to the current Windows user; AI API keys can live in the OS keychain.
 - Dependencies are checked for known vulnerabilities (`dotnet list package --vulnerable --include-transitive`).
 
@@ -247,9 +245,6 @@ Repository content — model files, `.git/config`, remote names, file paths — 
 | Windows | `%APPDATA%\TributaryGit` |
 | Linux | `${XDG_CONFIG_HOME}/TributaryGit` (preferences) and `${XDG_CACHE_HOME}/TributaryGit` (avatars, logs) |
 | macOS | `~/Library/Application Support/TributaryGit` |
-
-On first start TributaryGit copies an existing `SourceGit` data folder (repositories, theme, layout); the old folder is
-left untouched. A `data` folder next to the executable switches to **portable mode**.
 
 ### Command line
 
