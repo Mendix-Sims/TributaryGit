@@ -11,6 +11,7 @@ jobs:
     name: Package Windows
     runs-on: windows-2022
     strategy:
+      fail-fast: false # report every platform, even when one fails
       matrix:
         runtime: [win-x64, win-arm64]
     steps:
@@ -40,6 +41,7 @@ jobs:
     name: Package macOS
     runs-on: macos-latest
     strategy:
+      fail-fast: false # report every platform, even when one fails
       matrix:
         runtime: [osx-x64, osx-arm64]
     steps:
@@ -72,6 +74,7 @@ jobs:
     runs-on: ubuntu-latest
     container: ubuntu:20.04
     strategy:
+      fail-fast: false # report every platform, even when one fails
       matrix:
         runtime: [linux-x64, linux-arm64]
     steps:
