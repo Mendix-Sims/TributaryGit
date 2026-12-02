@@ -130,7 +130,8 @@ namespace TributaryGit.Tests
         public TempRepo()
         {
             Directory.CreateDirectory(Path);
-            Git("init -q -b main");
+            Git("init -q");
+            Git("symbolic-ref HEAD refs/heads/main"); // `git init -b` needs Git 2.28; the app supports 2.25.1+
             Git("config user.email test@example.invalid");
             Git("config user.name Test");
             Git("config commit.gpgsign false");

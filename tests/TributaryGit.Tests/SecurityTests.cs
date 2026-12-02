@@ -143,7 +143,7 @@ namespace TributaryGit.Tests
         }
 
         [Fact]
-        public void CorruptModelFiles_FallBackInsteadOfThrowing()
+        public async Task CorruptModelFiles_FallBackInsteadOfThrowing()
         {
             GitSetup.Ensure();
             using var repo = new TempRepo();
@@ -157,8 +157,8 @@ namespace TributaryGit.Tests
             Assert.NotNull(MendixProject.Detect(repo.Path));
 
             var option = new Models.DiffOption(new Models.Change { Path = unit, WorkTree = Models.ChangeState.Modified }, true);
-            Assert.Null(UnitDiff.TryCreateStructuredAsync(repo.Path, option, 3, false).GetAwaiter().GetResult());
-            Assert.Null(UnitDiff.TryCreateAsync(repo.Path, option, 3, false).GetAwaiter().GetResult());
+            Assert.Null(await UnitDiff.TryCreateStructuredAsync(repo.Path, option, 3, false));
+            Assert.Null(await UnitDiff.TryCreateAsync(repo.Path, option, 3, false));
 
             // a corrupt .mpr in the index must not break committing (metadata is just skipped)
             File.WriteAllBytes(Path.Combine(repo.Path, "App.mpr"), new byte[] { 1, 2, 3, 4 });

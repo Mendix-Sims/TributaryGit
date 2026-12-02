@@ -351,7 +351,7 @@ own metadata on about 91 % of recent commits. Writing metadata is therefore mark
 - Mendix does not support repositories committed to by third-party tools. Use commit/push on Team Server apps at your
   own judgement; resolve model conflicts in Studio Pro.
 - Builds are not code-signed yet (Windows SmartScreen will warn).
-- Linux is tested less than Windows.
+- Linux needs glibc 2.34 or newer (Ubuntu 22.04+, Debian 12+, Fedora 35+, RHEL 9+) and is tested less than Windows.
 
 ---
 

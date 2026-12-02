@@ -25,7 +25,7 @@ namespace TributaryGit.Tests
         }
 
         [Fact]
-        public void ComputedModelChanges_MatchStudioProMetadata()
+        public async Task ComputedModelChanges_MatchStudioProMetadata()
         {
             GitSetup.Ensure();
             var apps = Apps().ToList();
@@ -46,7 +46,7 @@ namespace TributaryGit.Tests
                 int appCompared = 0, appMatched = 0;
                 foreach (var sha in shas)
                 {
-                    var note = MetadataNote.TryParse(NotesCommand.ReadAsync(repo, sha).GetAwaiter().GetResult());
+                    var note = MetadataNote.TryParse(await NotesCommand.ReadAsync(repo, sha));
                     if (note == null || Git(repo, $"rev-list --count {sha}") == "1")
                         continue; // no metadata, or the initial upload (Studio Pro records it without changes)
 

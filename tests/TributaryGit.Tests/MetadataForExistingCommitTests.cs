@@ -7,7 +7,7 @@ namespace TributaryGit.Tests
     public class MetadataForExistingCommitTests
     {
         [Fact]
-        public void BuildNoteForCommit_DescribesTheCommitLikeStudioPro()
+        public async Task BuildNoteForCommit_DescribesTheCommitLikeStudioPro()
         {
             GitSetup.Ensure();
             using var repo = new TempRepo();
@@ -49,8 +49,8 @@ namespace TributaryGit.Tests
             Assert.Equal("MyFirstModule", change.Module);
 
             // written as a git note the app (and Team Server) can read back
-            Assert.True(MendixService.WriteNoteAsync(repo.Path, sha, note, null).GetAwaiter().GetResult());
-            Assert.Equal(note.ToJson(), MetadataNote.TryParse(NotesCommand.ReadAsync(repo.Path, sha).GetAwaiter().GetResult())!.ToJson());
+            Assert.True(await MendixService.WriteNoteAsync(repo.Path, sha, note, null));
+            Assert.Equal(note.ToJson(), MetadataNote.TryParse(await NotesCommand.ReadAsync(repo.Path, sha))!.ToJson());
 
             Assert.Null(MendixService.BuildNoteForCommit(repo.Path, "HEAD")); // only real object ids
         }
