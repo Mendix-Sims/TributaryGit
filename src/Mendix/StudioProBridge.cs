@@ -483,10 +483,15 @@ namespace TributaryGit.Mendix
                 Start-Sleep -Milliseconds 150
               }
 
-              function Invoke-EditMenu([int]$id, [scriptblock]$pick) {
+              function Invoke-EditMenu([int]$id, [scriptblock]$pick) { return Invoke-Menu $id 'Edit' $pick }
+
+              function Invoke-Menu([int]$id, [string]$menu, [scriptblock]$pick) {
                 $w = Get-Window $id
                 if (-not $w) { return $false }
-                $edit = Get-EditMenu $w
+                $edit = if ($menu -eq 'Edit') { Get-EditMenu $w } else {
+                  $bar = $w.FindFirst($TS::Children, (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::Menu)))
+                  if ($bar) { $bar.FindFirst($TS::Children, (New-Object System.Windows.Automation.AndCondition($menuCond, (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, $menu))))) }
+                }
                 if (-not $edit) { return $false }
                 $ec = $edit.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern)
                 $ec.Expand(); Start-Sleep -Milliseconds 250
@@ -507,13 +512,21 @@ namespace TributaryGit.Mendix
               # OK | NOTFOUND
               function Try-Find([int]$id) {
                 if (-not (Invoke-EditMenu $id { $_.Current.Name -like 'Find*' -and $_.Current.Name -notlike 'Find *' })) { return 'NOTFOUND' }
+                # The dialog can be nested under other Studio Pro windows (Studio Pro 11 parents it to a hidden "Go To" window).
+                $dlgCond = New-Object System.Windows.Automation.AndCondition(
+                  (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::Window)),
+                  (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, 'Find')))
+                # The dialog takes the keyboard focus: walk up from the focused element to it.
                 $dlg = $null
-                for ($i = 0; $i -lt 20 -and -not $dlg; $i++) {
-                  Start-Sleep -Milliseconds 150
-                  $dlg = $AE::RootElement.FindAll($TS::Children, (New-Object System.Windows.Automation.PropertyCondition($AE::ProcessIdProperty, $id))) |
-                    ForEach-Object { if ($_.Current.Name -eq 'Find') { $_ } else { $_.FindFirst($TS::Children, (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, 'Find'))) } } |
-                    Where-Object { $_ -and $_.Current.ControlType -eq $CT::Window } | Select-Object -First 1
+                for ($i = 0; $i -lt 30 -and -not $dlg; $i++) {
+                  Start-Sleep -Milliseconds 100
+                  $e = $AE::FocusedElement
+                  for ($k = 0; $k -lt 12 -and $e -and $e.Current.ProcessId -eq $id; $k++) {
+                    if ($e.Current.ControlType -eq $CT::Window -and $e.Current.Name -eq 'Find') { $dlg = $e; break }
+                    $e = $walker.GetParent($e)
+                  }
                 }
+                if (-not $dlg) { $w = Get-Window $id; if ($w) { $dlg = $w.FindFirst($TS::Descendants, $dlgCond) } }
                 if (-not $dlg) { return 'NOTFOUND' }
                 (Find-Control $dlg $CT::Edit $null).GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($FindText)
                 foreach ($option in 'Match case', 'Match whole word') {
@@ -521,31 +534,41 @@ namespace TributaryGit.Mendix
                   if ($cb) { $t = $cb.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern); if ($t.Current.ToggleState -ne 'On') { $t.Toggle() } }
                 }
                 (Find-Control $dlg $CT::Button 'Find').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                $script:findRan = $true
 
-                # Wait for this search's results ("Found N occurrences of the text '...'").
-                $w = Get-Window $id
-                $status = $null
-                for ($i = 0; $i -lt 60 -and -not $status; $i++) {
-                  Start-Sleep -Milliseconds 250
-                  $status = $w.FindAll($TS::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::Text))) |
-                    Where-Object { $_.Current.Name -like "Found *'$FindText'*" } | Select-Object -First 1
-                }
-                if (-not $status) { return 'NOTFOUND' }
-
-                $first = $w.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, 'Mendix.Modeler.Core.View.ToolWindows.FindResultViewModel')))
-                if (-not $first) { return 'NOTFOUND' }
-                $grid = $walker.GetParent($first)
-                $ic = $grid.GetCurrentPattern([System.Windows.Automation.ItemContainerPattern]::Pattern)
+                # Wait for this search's rows (the Text column shows what was searched for), then look for ours.
+                # A large app keeps adding rows for a moment: look again a few times before giving up.
+                $rowName = New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, 'Mendix.Modeler.Core.View.ToolWindows.FindResultViewModel')
                 $textCond = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::Text)
-                $prev = $null; $before = $null; $target = $null
-                for ($k = 0; $k -lt 2000; $k++) {
-                  $row = $ic.FindItemByProperty($prev, $null, $null)
-                  if (-not $row) { break }
-                  try { $row.GetCurrentPattern([System.Windows.Automation.VirtualizedItemPattern]::Pattern).Realize() } catch {}
-                  # cells: #, Module, Document, Element, Text
-                  $cells = @($row.FindAll($TS::Descendants, $textCond) | ForEach-Object { $_.Current.Name })
-                  if ($cells.Count -ge 5 -and $cells[1] -ieq $FindModule -and $cells[2] -ceq $FindDocument -and $cells[4] -ceq $FindText) { $target = $row; break }
-                  $before = $row; $prev = $row
+                $w = Get-Window $id
+                $grid = $null
+                $until = (Get-Date).AddSeconds(6)   # no rows by then: nothing found
+                while (-not $grid -and (Get-Date) -lt $until) {
+                  Start-Sleep -Milliseconds 200
+                  $first = $w.FindFirst($TS::Descendants, $rowName)
+                  if (-not $first) { continue }
+                  $cells = @($first.FindAll($TS::Descendants, $textCond) | ForEach-Object { $_.Current.Name })
+                  if ($cells.Count -ge 5 -and $cells[4] -ieq $FindText) { $grid = $walker.GetParent($first) }
+                }
+                if (-not $grid) { return 'NOTFOUND' }
+
+                $ic = $grid.GetCurrentPattern([System.Windows.Automation.ItemContainerPattern]::Pattern)
+                $target = $null; $before = $null; $lastSeen = -1
+                foreach ($pause in 0, 700, 1200, 2000) {
+                  Start-Sleep -Milliseconds $pause
+                  $prev = $null; $before = $null; $seen = 0
+                  for ($k = 0; $k -lt 3000; $k++) {
+                    $row = $ic.FindItemByProperty($prev, $null, $null)
+                    if (-not $row) { break }
+                    $seen++
+                    try { $row.GetCurrentPattern([System.Windows.Automation.VirtualizedItemPattern]::Pattern).Realize() } catch {}
+                    # cells: #, Module, Document, Element, Text
+                    $cells = @($row.FindAll($TS::Descendants, $textCond) | ForEach-Object { $_.Current.Name })
+                    if ($cells.Count -ge 5 -and $cells[1] -ieq $FindModule -and $cells[2] -ceq $FindDocument -and $cells[4] -ceq $FindText) { $target = $row; break }
+                    $before = $row; $prev = $row
+                  }
+                  if ($target -or $seen -eq $lastSeen) { break }   # found, or no new rows since the last look
+                  $lastSeen = $seen
                 }
                 if (-not $target) { return 'NOTFOUND' }
 
@@ -594,6 +617,8 @@ namespace TributaryGit.Mendix
                 }
                 Activate $id
                 $r = Try-Find $id
+                # Find brings its results to the front: show the Changes pane again.
+                if ($script:findRan) { Start-Sleep -Milliseconds 300; [void](Invoke-Menu $id 'View' { $_.Current.Name -eq 'Changes' }) }
                 if ($r -eq 'OK') { Activate $id; 'OK'; exit 0 }
               }
               if ($GoTo -ne '~') { $r = Wait-GoTo $id $GoTo $null }
