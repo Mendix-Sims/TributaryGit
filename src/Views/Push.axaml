@@ -103,10 +103,10 @@
 
       <CheckBox Grid.Row="8" Grid.Column="1"
                 Height="32"
-                Content="Sync Studio Pro metadata notes (refs/notes/mx_metadata)"
+                Content="Add and push Studio Pro metadata (needed by Mendix Portal builds)"
                 IsChecked="{Binding SyncMendixNotes, Mode=TwoWay}"
                 IsVisible="{Binding IsMendix}"
-                ToolTip.Tip="After pushing: fetch the remote notes, merge (keeping local notes on conflict) and push them"/>
+                ToolTip.Tip="Commits without a Studio Pro metadata note (refs/notes/mx_metadata) get one before the push, so the Portal shows their Mendix version and can build them. The notes are then merged with the remote ones and pushed."/>
     </Grid>
   </StackPanel>
 </UserControl>

@@ -99,10 +99,13 @@ namespace TributaryGit.ViewModels
 
         public bool IsMendix => _repo.IsMendix;
 
-        /// <summary>Like Studio Pro: after pushing, fetch + merge + push refs/notes/mx_metadata.</summary>
+        /// <summary>
+        ///     Like Studio Pro: give every pushed commit its metadata note (Mendix Portal needs it to show the version
+        ///     and build the revision), then fetch + merge + push refs/notes/mx_metadata.
+        /// </summary>
         public bool SyncMendixNotes
         {
-            get => _syncMendixNotes ??= _repo.IsMendix && _repo.UIStates.WriteMendixMetadata;
+            get => _syncMendixNotes ??= _repo.IsMendix;
             set => _syncMendixNotes = value;
         }
 
@@ -189,6 +192,20 @@ namespace TributaryGit.ViewModels
             _cancellation = new CancellationTokenSource();
             var token = _cancellation.Token;
 
+            var mendixNotes = SyncMendixNotes && _repo.IsMendix;
+            if (mendixNotes)
+            {
+                ProgressDescription = "Adding Studio Pro metadata to new commits ...";
+                // Remote notes first, so notes Studio Pro already wrote are kept and not generated again.
+                await TributaryGit.Mendix.NotesCommand.FetchAndMergeAsync(_repo.FullPath, _selectedRemote.Name, log);
+                var head = await TributaryGit.Mendix.NotesCommand.RevParseAsync(_repo.FullPath, _selectedLocalBranch.Head);
+                var branchName = _selectedRemoteBranch?.Name ?? _selectedLocalBranch.Name;
+                var added = await TributaryGit.Mendix.MendixService.AddMissingNotesForPushAsync(_repo.FullPath, head, _selectedRemote.Name, branchName, log);
+                if (added > 0)
+                    log.AppendLine($"Added Studio Pro metadata to {added} commit(s) without it.");
+                ProgressDescription = $"Push {_selectedLocalBranch.Name} -> {_selectedRemoteBranch.FriendlyName} ...";
+            }
+
             var succ = await new Commands.Push(
                 _repo.FullPath,
                 _selectedLocalBranch,
@@ -200,9 +217,9 @@ namespace TributaryGit.ViewModels
                 ForcePush,
                 NoVerify).WithCancellation(token).Use(log).ExecAsync();
 
-            if (succ && SyncMendixNotes && _repo.IsMendix && !token.IsCancellationRequested)
+            if (succ && mendixNotes && !token.IsCancellationRequested)
             {
-                ProgressDescription = "Syncing Studio Pro metadata notes ...";
+                ProgressDescription = "Pushing Studio Pro metadata notes ...";
                 if (!await TributaryGit.Mendix.NotesCommand.SyncToRemoteAsync(_repo.FullPath, _selectedRemote.Name, log))
                     _repo.SendNotification("Branch pushed, but syncing Studio Pro metadata notes failed. See the Git command log.", true);
             }

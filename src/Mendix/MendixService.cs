@@ -176,11 +176,14 @@ namespace TributaryGit.Mendix
         // ---------------------------------------------------------------- writing metadata like Studio Pro
 
         /// <summary>Builds the note for what is currently staged (index) compared with <paramref name="baseRev"/>.</summary>
-        public static MetadataNote BuildNoteForIndex(string repo, string baseRev)
+        public static MetadataNote BuildNoteForIndex(string repo, string baseRev, string branchName = null)
         {
             try
             {
-                return BuildNoteForIndexCore(repo, baseRev);
+                var note = BuildNoteForIndexCore(repo, baseRev);
+                if (note != null)
+                    note.BranchName = branchName ?? string.Empty;
+                return note;
             }
             catch (Exception ex)
             {
@@ -218,7 +221,7 @@ namespace TributaryGit.Mendix
         ///     Builds the note Studio Pro would have written for an existing commit (changes against its first parent,
         ///     Studio Pro version and MPR format of the commit's own model). Null if the commit has no model.
         /// </summary>
-        public static MetadataNote BuildNoteForCommit(string repo, string sha)
+        public static MetadataNote BuildNoteForCommit(string repo, string sha, string branchName = null)
         {
             try
             {
@@ -234,7 +237,7 @@ namespace TributaryGit.Mendix
                 var parent = ModelSnapshot.Load(ModelSource.Revision(reader, sha + "^"), project.MprRelPath);
                 return new MetadataNote
                 {
-                    BranchName = string.Empty,
+                    BranchName = branchName ?? string.Empty,
                     ModelerVersion = string.IsNullOrEmpty(newSnap.Mpr.BuildVersion) ? newSnap.Mpr.ProductVersion : newSnap.Mpr.BuildVersion,
                     ModelChanges = ModelDiff.Compute(parent, newSnap),
                     IsWebModelerCommit = newSnap.IsV2 ? null : false,
@@ -248,6 +251,28 @@ namespace TributaryGit.Mendix
                 Models.Notification.Send(repo, $"Mendix: could not build Studio Pro metadata ({ex.Message}).", true);
                 return null;
             }
+        }
+
+        /// <summary>
+        ///     Mendix Portal reads the Studio Pro version of a revision from its note: a pushed commit without one shows no
+        ///     version and cannot be built. Adds the missing notes to the commits a push is about to publish, whatever
+        ///     created them (TributaryGit commit, merge, cherry-pick, rebase, command line). Returns how many were added.
+        /// </summary>
+        public static async Task<int> AddMissingNotesForPushAsync(string repo, string headSha, string remote, string branchName, Models.ICommandLog log)
+        {
+            if (MendixProject.TryGet(repo) == null)
+                return 0;
+
+            var unpushed = await NotesCommand.ListUnpushedAsync(repo, headSha, remote).ConfigureAwait(false);
+            var missing = await NotesCommand.WithoutNoteAsync(repo, unpushed).ConfigureAwait(false);
+            var added = 0;
+            foreach (var sha in missing)
+            {
+                var note = await Task.Run(() => BuildNoteForCommit(repo, sha, branchName)).ConfigureAwait(false);
+                if (note != null && await WriteNoteAsync(repo, sha, note, log).ConfigureAwait(false))
+                    added++;
+            }
+            return added;
         }
 
         public static async Task<bool> WriteNoteAsync(string repo, string sha, MetadataNote note, Models.ICommandLog log)

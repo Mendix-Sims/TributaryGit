@@ -738,7 +738,8 @@ namespace TributaryGit.ViewModels
             {
                 var baseRev = _useAmend ? "HEAD^" : "HEAD";
                 var repoPath = _repo.FullPath;
-                mendixNote = await Task.Run(() => TributaryGit.Mendix.MendixService.BuildNoteForIndex(repoPath, baseRev));
+                var branchName = _repo.CurrentBranch?.Name;
+                mendixNote = await Task.Run(() => TributaryGit.Mendix.MendixService.BuildNoteForIndex(repoPath, baseRev, branchName));
             }
 
             var succ = await new Commands.Commit(_repo.FullPath, _commitMessage, EnableSignOff, NoVerifyOnCommit, _useAmend, _resetAuthor)

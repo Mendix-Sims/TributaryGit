@@ -1784,7 +1784,8 @@ namespace TributaryGit.Views
                         return;
                     }
 
-                    var note = await Task.Run(() => Mendix.MendixService.BuildNoteForCommit(path, commit.SHA));
+                    var branchName = repo.CurrentBranch?.Name;
+                    var note = await Task.Run(() => Mendix.MendixService.BuildNoteForCommit(path, commit.SHA, branchName));
                     if (note == null)
                         return;
 
