@@ -335,7 +335,7 @@
                   HorizontalAlignment="Left"
                   IsChecked="{Binding WriteMendixMetadata, Mode=TwoWay}"
                   IsVisible="{Binding IsMendix}"
-                  Content="Studio Pro metadata (experimental)"
+                  Content="Studio Pro metadata (Mendix)"
                   ToolTip.Tip="Also write a Studio Pro compatible note (refs/notes/mx_metadata) listing the model changes of this commit"
                   ToolTip.Placement="Top"
                   ToolTip.VerticalOffset="0"/>
