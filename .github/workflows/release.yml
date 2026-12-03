@@ -22,6 +22,7 @@ jobs:
     needs: [build, version]
     name: Package
     uses: ./.github/workflows/package.yml
+    secrets: inherit # signing certificates and credentials
     with:
       version: ${{ needs.version.outputs.version }}
   release:
@@ -45,6 +46,19 @@ jobs:
           pattern: package.*
           path: packages
           merge-multiple: true
+      - name: Checksums (and GPG signature for Linux package verification)
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          cd packages
+          sha256sum * > SHA256SUMS
+          if [ -n "$GPG_PRIVATE_KEY" ]; then
+            echo "$GPG_PRIVATE_KEY" | gpg --batch --import
+            gpg --batch --yes --pinentry-mode loopback --passphrase "$GPG_PASSPHRASE" --armor --detach-sign SHA256SUMS
+          else
+            echo "::warning::GPG_PRIVATE_KEY not set; SHA256SUMS is not signed."
+          fi
       - name: Upload assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

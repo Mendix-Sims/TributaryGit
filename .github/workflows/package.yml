@@ -10,6 +10,9 @@ jobs:
   windows:
     name: Package Windows
     runs-on: windows-2022
+    env:
+      HAS_AZURE_SIGNING: ${{ secrets.AZURE_CLIENT_ID != '' && secrets.AZURE_SIGNING_ACCOUNT != '' }}
+      HAS_PFX_SIGNING: ${{ secrets.WINDOWS_CERT_PFX_BASE64 != '' }}
     strategy:
       fail-fast: false # report every platform, even when one fails
       matrix:
@@ -22,6 +25,51 @@ jobs:
         with:
           name: tributarygit.${{ matrix.runtime }}
           path: build/TributaryGit
+      # Code signing (removes "Unknown publisher"). Uses Azure Artifact Signing when its secrets exist,
+      # otherwise a .pfx certificate when that exists, otherwise the build stays unsigned.
+      - name: Sign with Azure Artifact Signing
+        if: env.HAS_AZURE_SIGNING == 'true'
+        uses: azure/artifact-signing-action@v2
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.AZURE_SIGNING_PROFILE }}
+          files-folder: build/TributaryGit
+          files-folder-filter: exe,dll
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: TributaryGit
+          description-url: https://github.com/${{ github.repository }}
+      - name: Sign with certificate (.pfx)
+        if: env.HAS_AZURE_SIGNING != 'true' && env.HAS_PFX_SIGNING == 'true'
+        shell: pwsh
+        env:
+          PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'cert.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_BASE64))
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
+          $files = Get-ChildItem build\TributaryGit -Include *.exe,*.dll -Recurse | ForEach-Object FullName
+          & $signtool.FullName sign /fd SHA256 /f $pfx /p $env:PFX_PASSWORD /tr http://timestamp.digicert.com /td SHA256 /d TributaryGit @files
+          $code = $LASTEXITCODE
+          Remove-Item $pfx -Force
+          if ($code -ne 0) { exit $code }
+      - name: Verify signature
+        if: env.HAS_AZURE_SIGNING == 'true' || env.HAS_PFX_SIGNING == 'true'
+        shell: pwsh
+        run: |
+          $sig = Get-AuthenticodeSignature build\TributaryGit\TributaryGit.exe
+          "Status: $($sig.Status)  Signer: $($sig.SignerCertificate.Subject)"
+          if ($sig.Status -ne 'Valid') { throw "TributaryGit.exe signature is $($sig.Status)" }
+      - name: Report unsigned build
+        if: env.HAS_AZURE_SIGNING != 'true' && env.HAS_PFX_SIGNING != 'true'
+        shell: pwsh
+        run: Write-Output "::warning::Windows build is not signed (no signing secrets); Windows will show 'Unknown publisher'."
       - name: Package
         shell: pwsh
         env:
@@ -40,6 +88,8 @@ jobs:
   osx-app:
     name: Package macOS
     runs-on: macos-latest
+    env:
+      HAS_MACOS_SIGNING: ${{ secrets.MACOS_CERT_P12_BASE64 != '' && secrets.MACOS_SIGN_IDENTITY != '' }}
     strategy:
       fail-fast: false # report every platform, even when one fails
       matrix:
@@ -52,10 +102,30 @@ jobs:
         with:
           name: tributarygit.${{ matrix.runtime }}
           path: build
+      - name: Import Developer ID certificate
+        if: env.HAS_MACOS_SIGNING == 'true'
+        env:
+          P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          echo "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/cert.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/cert.p12"
       - name: Package
         env:
           VERSION: ${{ inputs.version }}
           RUNTIME: ${{ matrix.runtime }}
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
         run: |
           mkdir build/TributaryGit
           tar -xf "build/tributarygit.${{ matrix.runtime }}.tar" -C build/TributaryGit

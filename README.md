@@ -327,6 +327,23 @@ document of real apps.
 `dotnet format --verify-no-changes`, the localization check (`build/scripts/localization-check.js`), Release build,
 tests, and native publish for Windows, macOS and Linux (`.github/workflows`).
 
+### Releases and code signing
+
+Pushing a `v*` tag builds, packages and publishes a GitHub release (`.github/workflows/release.yml`). Signing switches
+on by itself for each platform once its repository secrets exist (Settings → Secrets and variables → Actions); without
+them the release is published unsigned, with a warning in the run.
+
+| Platform | Secrets | Result |
+|---|---|---|
+| Windows: Azure Artifact Signing (preferred) | `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_SIGNING_ENDPOINT` (e.g. `https://weu.codesigning.azure.net/`), `AZURE_SIGNING_ACCOUNT`, `AZURE_SIGNING_PROFILE` | `TributaryGit.exe` and its DLLs are signed and timestamped; Windows shows the verified publisher instead of "Unknown publisher" |
+| Windows: certificate file (alternative) | `WINDOWS_CERT_PFX_BASE64`, `WINDOWS_CERT_PASSWORD` | Same, with an OV/EV code-signing certificate exported as `.pfx` |
+| macOS | `MACOS_CERT_P12_BASE64`, `MACOS_CERT_PASSWORD`, `MACOS_SIGN_IDENTITY` (e.g. `Developer ID Application: Name (TEAMID)`), plus `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` for notarization | Signed with the hardened runtime, notarized and stapled: opens without the Gatekeeper warning |
+| Linux | `GPG_PRIVATE_KEY`, `GPG_PASSPHRASE` | `SHA256SUMS` is published with every release; with a key it also gets a `SHA256SUMS.asc` signature |
+
+Encode certificate files for a secret with `base64 -w0 cert.pfx` (Linux), `base64 -i cert.p12` (macOS) or
+`[Convert]::ToBase64String([IO.File]::ReadAllBytes("cert.pfx"))` (PowerShell). The Azure app registration needs the
+**Artifact Signing Certificate Profile Signer** role on the certificate profile.
+
 ### Project layout
 
 | Path | What |
@@ -348,7 +365,7 @@ own metadata on about 91 % of recent commits. Writing metadata is therefore mark
 
 - Mendix does not support repositories committed to by third-party tools. Use commit/push on Team Server apps at your
   own judgement; resolve model conflicts in Studio Pro.
-- Builds are not code-signed yet (Windows SmartScreen will warn).
+- Releases are unsigned until the signing secrets are configured (see [Releases and code signing](#releases-and-code-signing)); until then Windows shows "Unknown publisher" and macOS Gatekeeper warns.
 - Linux needs glibc 2.34 or newer (Ubuntu 22.04+, Debian 12+, Fedora 35+, RHEL 9+) and is tested less than Windows.
 
 ---
