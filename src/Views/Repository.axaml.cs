@@ -111,8 +111,12 @@ namespace TributaryGit.Views
 
         private void OnResolveInProgress(object sender, RoutedEventArgs e)
         {
+            // Same in every view: go to Local Changes and select the first conflict.
             if (DataContext is ViewModels.Repository repo)
+            {
                 repo.SelectedViewIndex = 1;
+                repo.WorkingCopy?.SelectFirstConflict();
+            }
 
             e.Handled = true;
         }

@@ -1045,6 +1045,14 @@ namespace TributaryGit.ViewModels
             return false;
         }
 
+        /// <summary>Selects the first conflicted file (the in-progress band's Resolve button).</summary>
+        public void SelectFirstConflict()
+        {
+            var conflicts = _cached.FindAll(x => x.IsConflicted);
+            if (conflicts.Count > 0)
+                SelectedUnstaged = new(new List<Models.Change> { FindFirstConflict(conflicts) });
+        }
+
         private Models.Change FindFirstConflict(List<Models.Change> conflicts)
         {
             if (conflicts.Count == 1 || Preferences.Instance.ChangeViewMode != Models.ChangeViewMode.Tree)

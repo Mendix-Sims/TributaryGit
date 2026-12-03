@@ -288,7 +288,8 @@
                     Content="{DynamicResource Text.Repository.Resolve}"
                     Padding="8,2" Margin="0,0,8,0"
                     Click="OnResolveInProgress"
-                    IsVisible="{Binding !IsWorkingCopyVisible}"/>
+                    ToolTip.Tip="Go to the first conflict that still needs resolving"
+                    IsVisible="{Binding WorkingCopy.HasUnsolvedConflicts, FallbackValue=False}"/>
 
             <Button Grid.Column="3"
                     Classes="flat"
