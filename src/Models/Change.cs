@@ -56,6 +56,10 @@
         public string MendixModule { get; set; } = string.Empty;
         public string MendixDocument { get; set; } = string.Empty;
 
+        /// <summary>For Mendix documents (pages, microflows, …): "Module.Name", used to open it in Studio Pro.</summary>
+        public string MendixQualifiedName { get; set; } = string.Empty;
+        public bool CanOpenInStudioPro => !string.IsNullOrEmpty(MendixQualifiedName);
+
         public bool IsConflicted => WorkTree == ChangeState.Conflicted;
         public string ConflictMarker => CONFLICT_MARKERS[(int)ConflictReason];
         public string ConflictDesc => CONFLICT_DESCS[(int)ConflictReason];

@@ -62,6 +62,14 @@ namespace TributaryGit.Views
 
         private async void OnUnstagedChangeDoubleTapped(object _, RoutedEventArgs e)
         {
+            if (DataContext is ViewModels.WorkingCopy { Repository: { IsMendix: true } mxRepo, SelectedUnstaged: { Count: 1 } single } && single.Changes[0].CanOpenInStudioPro)
+            {
+                // Mendix documents open in Studio Pro (stage them with the Stage button or the context menu).
+                e.Handled = true;
+                await mxRepo.OpenInStudioProAsync(single.Changes[0]);
+                return;
+            }
+
             if (DataContext is ViewModels.WorkingCopy { SelectedUnstaged: { Count: > 0 } selection } vm)
             {
                 var next = UnstagedChangesView.GetNextChangeWithoutSelection();
@@ -73,6 +81,13 @@ namespace TributaryGit.Views
 
         private async void OnStagedChangeDoubleTapped(object _, RoutedEventArgs e)
         {
+            if (DataContext is ViewModels.WorkingCopy { Repository: { IsMendix: true } mxRepo, SelectedStaged: { Count: 1 } single } && single.Changes[0].CanOpenInStudioPro)
+            {
+                e.Handled = true;
+                await mxRepo.OpenInStudioProAsync(single.Changes[0]);
+                return;
+            }
+
             if (DataContext is ViewModels.WorkingCopy { SelectedStaged: { Count: > 0 } selection } vm)
             {
                 var next = StagedChangesView.GetNextChangeWithoutSelection();
@@ -301,6 +316,12 @@ namespace TributaryGit.Views
 
                 if (!change.IsConflicted && !selection.HasFolder)
                 {
+                    if (CreateOpenInStudioProMenuItem(repo, change) is { } openInStudioPro)
+                    {
+                        menu.Items.Add(openInStudioPro);
+                        menu.Items.Add(new MenuItem() { Header = "-" });
+                    }
+
                     TryAddOpenFileToContextMenu(menu, path);
 
                     var diffWithMerger = new MenuItem();
@@ -986,6 +1007,12 @@ namespace TributaryGit.Views
 
                 if (!selection.HasFolder)
                 {
+                    if (CreateOpenInStudioProMenuItem(repo, change) is { } openInStudioPro)
+                    {
+                        menu.Items.Add(openInStudioPro);
+                        menu.Items.Add(new MenuItem() { Header = "-" });
+                    }
+
                     TryAddOpenFileToContextMenu(menu, path);
 
                     var openWithMerger = new MenuItem();
@@ -1335,6 +1362,23 @@ namespace TributaryGit.Views
             }
 
             return menu;
+        }
+
+        private MenuItem CreateOpenInStudioProMenuItem(ViewModels.Repository repo, Models.Change change)
+        {
+            if (!repo.IsMendix || change is not { CanOpenInStudioPro: true } || !Mendix.StudioProBridge.IsSupported)
+                return null;
+
+            var item = new MenuItem();
+            item.Header = $"Open in Studio Pro ({change.MendixQualifiedName})";
+            item.Icon = this.CreateMenuIcon("Icons.OpenWith");
+            item.Tag = "Double-click";
+            item.Click += async (_, ev) =>
+            {
+                ev.Handled = true;
+                await repo.OpenInStudioProAsync(change);
+            };
+            return item;
         }
 
         private void TryAddOpenFileToContextMenu(ContextMenu menu, string fullpath)

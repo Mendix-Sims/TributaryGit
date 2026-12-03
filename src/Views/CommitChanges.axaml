@@ -59,6 +59,7 @@
                                   Changes="{Binding VisibleChanges, Mode=OneWay}"
                                   Selection="{Binding ChangeSelection, Mode=TwoWay}"
                                   ContextRequested="OnChangeContextRequested"
+                                  ChangeDoubleTapped="OnChangeDoubleTapped"
                                   KeyDown="OnChangeCollectionViewKeyDown"/>
         </Border>
       </Border>

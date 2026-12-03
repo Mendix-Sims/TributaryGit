@@ -33,6 +33,18 @@ namespace TributaryGit.Views
                 this.FindAncestorOfType<CommitDetail>()?.CreateChangeContextMenu(selection.Changes[0])?.Open(view);
         }
 
+        private async void OnChangeDoubleTapped(object sender, Avalonia.Interactivity.RoutedEventArgs e)
+        {
+            // Mendix documents (pages, microflows, …) open in Studio Pro.
+            if (DataContext is ViewModels.CommitDetail { Repository: { IsMendix: true } repo } &&
+                sender is ChangeCollectionView { Selection: { Count: 1, HasFolder: false } selection } &&
+                selection.Changes[0].CanOpenInStudioPro)
+            {
+                e.Handled = true;
+                await repo.OpenInStudioProAsync(selection.Changes[0]);
+            }
+        }
+
         private async void OnChangeCollectionViewKeyDown(object sender, KeyEventArgs e)
         {
             if (DataContext is not ViewModels.CommitDetail vm)

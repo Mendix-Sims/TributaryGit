@@ -621,6 +621,19 @@ namespace TributaryGit.ViewModels
             _autoFetchTimer.Dispose();
         }
 
+        /// <summary>Mendix: opens a changed document (page, microflow, …) in Studio Pro, opening the app first if needed.</summary>
+        public async Task OpenInStudioProAsync(Models.Change change)
+        {
+            if (_mendix == null || change is not { CanOpenInStudioPro: true })
+                return;
+
+            var name = change.MendixQualifiedName;
+            SendNotification($"Opening {name} in Studio Pro…");
+            var error = await TributaryGit.Mendix.StudioProBridge.OpenDocumentAsync(_mendix.MprFullPath, name, CurrentBranch?.Name);
+            if (error != null)
+                SendNotification(error, true);
+        }
+
         public void SendNotification(string message, bool isError = false)
         {
             Models.Notification.Send(FullPath, message, isError);

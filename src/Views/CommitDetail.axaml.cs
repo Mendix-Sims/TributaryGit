@@ -144,6 +144,21 @@ namespace TributaryGit.Views
             };
 
             var menu = new ContextMenu();
+            if (repo.IsMendix && change.CanOpenInStudioPro && Mendix.StudioProBridge.IsSupported)
+            {
+                var openInStudioPro = new MenuItem();
+                openInStudioPro.Header = $"Open in Studio Pro ({change.MendixQualifiedName})";
+                openInStudioPro.Icon = this.CreateMenuIcon("Icons.OpenWith");
+                openInStudioPro.Tag = "Double-click";
+                openInStudioPro.Click += async (_, ev) =>
+                {
+                    ev.Handled = true;
+                    await repo.OpenInStudioProAsync(change);
+                };
+                menu.Items.Add(openInStudioPro);
+                menu.Items.Add(new MenuItem() { Header = "-" });
+            }
+
             menu.Items.Add(openWith);
             menu.Items.Add(openWithMerger);
             menu.Items.Add(explore);
@@ -341,6 +356,13 @@ namespace TributaryGit.Views
 
         private void OnChangeDoubleTapped(object sender, TappedEventArgs e)
         {
+            if (DataContext is ViewModels.CommitDetail { Repository: { IsMendix: true } mxRepo } && sender is Grid { DataContext: Models.Change { CanOpenInStudioPro: true } doc })
+            {
+                e.Handled = true;
+                _ = mxRepo.OpenInStudioProAsync(doc);
+                return;
+            }
+
             if (DataContext is ViewModels.CommitDetail detail && sender is Grid { DataContext: Models.Change change })
             {
                 detail.ChangeSelection = new(new List<Models.Change> { change });

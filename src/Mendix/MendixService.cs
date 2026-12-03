@@ -104,6 +104,9 @@ namespace TributaryGit.Mendix
                             var friendly = char.ToUpperInvariant(info.FriendlyType[0]) + info.FriendlyType[1..];
                             c.MendixModule = string.IsNullOrEmpty(info.Module) ? "App" : info.Module;
                             c.MendixDocument = (string.IsNullOrEmpty(info.Name) ? friendly : $"{friendly} '{info.Name}'").Replace('/', '∕');
+                            var qualified = $"{info.Module}.{info.Name}";
+                            if (newSnap != null && newSnap.Mpr.Units.ContainsKey(id) && StudioProBridge.IsValidQualifiedName(qualified))
+                                c.MendixQualifiedName = qualified;
                             continue;
                         }
                     }
