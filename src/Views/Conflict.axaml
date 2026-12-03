@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -56,6 +56,27 @@
             <TextBlock Grid.Row="1" Grid.Column="0" Classes="info_label" Text="THEIRS"/>
             <ContentControl Grid.Row="1" Grid.Column="1" Margin="16,0,0,0" Content="{Binding Theirs}"/>
           </Grid>
+        </Border>
+
+        <!-- Mendix model index: merged row by row, like Studio Pro -->
+        <Border Margin="16,8,16,0" Padding="10,8" CornerRadius="4" BorderThickness="1"
+                BorderBrush="{DynamicResource Brush.Accent}"
+                IsVisible="{Binding IsModelIndex}">
+          <StackPanel Orientation="Vertical">
+            <TextBlock FontWeight="Bold" Text="Mendix model index"/>
+            <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Brush.FG2}"
+                       Text="This file only lists the model elements; the elements themselves are the mprcontents files, which git merged. TributaryGit merges the list row by row, like Studio Pro. Avoid Use Mine / Use Theirs here: either one drops the other branch's changes from the index."/>
+            <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Text="{Binding ModelIndexMessage}"/>
+            <Button Classes="flat primary" Margin="0,8,0,0" HorizontalAlignment="Left"
+                    Click="OnMergeModelIndex"
+                    IsEnabled="{Binding !IsMergingModelIndex}"
+                    ToolTip.Tip="Merge the model index row by row and stage it. Nothing is written if the same model element was changed on both branches.">
+              <StackPanel Orientation="Horizontal">
+                <Path Width="12" Height="12" Data="{StaticResource Icons.Conflict}" Fill="White"/>
+                <TextBlock Margin="6,0,0,0" Text="Merge Model Index" Foreground="White"/>
+              </StackPanel>
+            </Button>
+          </StackPanel>
         </Border>
 
         <StackPanel Margin="0,8,0,0" Orientation="Horizontal" HorizontalAlignment="Center">

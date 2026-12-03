@@ -29,6 +29,14 @@ namespace TributaryGit.Views
             e.Handled = true;
         }
 
+        private async void OnMergeModelIndex(object _, RoutedEventArgs e)
+        {
+            if (DataContext is ViewModels.Conflict vm)
+                await vm.MergeModelIndexAsync();
+
+            e.Handled = true;
+        }
+
         private async void OnUseMine(object _, RoutedEventArgs e)
         {
             if (DataContext is ViewModels.Conflict vm)

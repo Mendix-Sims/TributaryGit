@@ -35,11 +35,40 @@ namespace TributaryGit.ViewModels
             private set => SetProperty(ref _mine, value);
         }
 
+        /// <summary>Mendix model index (.mpr): merged row by row instead of "use mine / use theirs".</summary>
+        public bool IsModelIndex
+        {
+            get;
+        }
+
+        public string ModelIndexMessage
+        {
+            get => _modelIndexMessage;
+            private set => SetProperty(ref _modelIndexMessage, value);
+        }
+
+        public bool IsMergingModelIndex
+        {
+            get => _isMergingModelIndex;
+            private set => SetProperty(ref _isMergingModelIndex, value);
+        }
+
         public Conflict(Repository repo, WorkingCopy wc, Models.Change change)
         {
             _repo = repo;
             _wc = wc;
             _change = change;
+
+            IsModelIndex = repo.IsMendix && change.ConflictReason == Models.ConflictReason.BothModified && Mendix.MendixProject.IsMprPath(change.Path);
+            if (IsModelIndex)
+            {
+                ModelIndexMessage = wc.LastModelIndexMerge?.Message ?? "Merging the model index row by row, like Studio Pro...";
+                wc.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(WorkingCopy.LastModelIndexMerge) && wc.LastModelIndexMerge != null)
+                        ModelIndexMessage = wc.LastModelIndexMerge.Message;
+                };
+            }
 
             Task.Run(async () =>
             {
@@ -80,6 +109,16 @@ namespace TributaryGit.ViewModels
             await _wc.UseMineAsync([_change]);
         }
 
+        public async Task MergeModelIndexAsync()
+        {
+            if (!IsModelIndex || IsMergingModelIndex)
+                return;
+            IsMergingModelIndex = true;
+            var r = await _wc.MergeModelIndexAsync(_change);
+            ModelIndexMessage = r.Message;
+            IsMergingModelIndex = false;
+        }
+
         public MergeConflictEditor CreateOpenMergeEditorRequest()
         {
             return _state == Models.ConflictFileState.UnmergedText ? new MergeConflictEditor(_repo, _head, _change.Path) : null;
@@ -98,5 +137,7 @@ namespace TributaryGit.ViewModels
         private Models.ConflictFileState _state = Models.ConflictFileState.Unknown;
         private object _mine = null;
         private object _theirs = null;
+        private string _modelIndexMessage = string.Empty;
+        private bool _isMergingModelIndex = false;
     }
 }

@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace TributaryGit.ViewModels
@@ -374,6 +376,8 @@ namespace TributaryGit.ViewModels
             _isLoadingData = true;
             _cached = changes;
             HasUnsolvedConflicts = conflicts.Count > 0;
+            if (conflicts.Count > 0)
+                TryAutoMergeModelIndex(conflicts);
             CanSwitchBranchDirectly = canSwitchDirectly;
             VisibleUnstaged = visibleUnstaged;
             VisibleStaged = visibleStaged;
@@ -587,6 +591,103 @@ namespace TributaryGit.ViewModels
 
             log.Complete();
             _repo.MarkWorkingCopyDirtyManually();
+        }
+
+        /// <summary>
+        ///     Mendix: merges a conflicted model index (.mpr) row by row, like Studio Pro does, and stages it.
+        ///     Nothing is written when the same model element was changed on both sides.
+        /// </summary>
+        public async Task<Mendix.MprMergeResult> MergeModelIndexAsync(Models.Change change)
+        {
+            if (change is not { IsConflicted: true } || !_repo.IsMendix || !Mendix.MendixProject.IsMprPath(change.Path))
+                return new Mendix.MprMergeResult { Message = "Not a conflicted Mendix model index." };
+
+            using var lockWatcher = _repo.LockWatcher();
+            var log = _repo.CreateLog("Merge Model Index");
+            var repoPath = _repo.FullPath;
+            var rel = change.Path;
+            log.AppendLine($"$ Merging the Mendix model index {rel} row by row (like Studio Pro)\n");
+
+            var result = await Task.Run(() =>
+            {
+                using var reader = new Mendix.BlobReader(repoPath);
+                var r = Mendix.MprIndexMerge.Merge(
+                    reader.Read($":1:{rel}"),
+                    reader.Read($":2:{rel}"),
+                    reader.Read($":3:{rel}"),
+                    unit => Mendix.MprReader.ReadShared(Path.Combine(repoPath, unit)));
+                if (r.Success)
+                    File.WriteAllBytes(Path.Combine(repoPath, rel), r.Merged);
+                return r;
+            });
+
+            log.AppendLine(result.Message);
+            foreach (var id in result.ConflictingUnits.Take(20))
+                log.AppendLine($"  changed on both sides: {Mendix.MendixProject.UnitRelPath(id)}");
+            foreach (var id in result.MismatchedUnits.Take(20))
+                log.AppendLine($"  file doesn't match the index: {Mendix.MendixProject.UnitRelPath(id)}");
+
+            if (result.Success)
+            {
+                var pathSpecFile = Path.GetTempFileName();
+                await File.WriteAllLinesAsync(pathSpecFile, [rel]);
+                await new Commands.Add(repoPath, pathSpecFile).Use(log).ExecAsync();
+                File.Delete(pathSpecFile);
+            }
+
+            log.Complete();
+            _repo.MarkWorkingCopyDirtyManually();
+            return result;
+        }
+
+        private void TryAutoMergeModelIndex(List<Models.Change> conflicts)
+        {
+            if (!_repo.IsMendix)
+                return;
+
+            var mpr = conflicts.Find(c => c.ConflictReason == Models.ConflictReason.BothModified && Mendix.MendixProject.IsMprPath(c.Path));
+            if (mpr == null)
+                return;
+
+            // Once per conflict (merge/rebase step): don't retry after it was declined.
+            var key = $"{mpr.Path}|{GetConflictStamp()}";
+            if (_autoMergedModelIndex == key)
+                return;
+            _autoMergedModelIndex = key;
+
+            Dispatcher.UIThread.Post(async () =>
+            {
+                try
+                {
+                    LastModelIndexMerge = await MergeModelIndexAsync(mpr);
+                }
+                catch (Exception e)
+                {
+                    LastModelIndexMerge = new Mendix.MprMergeResult { Message = e.Message };
+                }
+            });
+        }
+
+        private string GetConflictStamp()
+        {
+            foreach (var name in new[] { "MERGE_HEAD", "REBASE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD" })
+            {
+                var f = Path.Combine(_repo.GitDir, name);
+                if (File.Exists(f))
+                {
+                    try
+                    { return File.ReadAllText(f).Trim(); }
+                    catch { /* ignore */ }
+                }
+            }
+            return string.Empty;
+        }
+
+        /// <summary>Result of the last automatic model index merge (shown in the conflict panel).</summary>
+        public Mendix.MprMergeResult LastModelIndexMerge
+        {
+            get => _lastModelIndexMerge;
+            private set => SetProperty(ref _lastModelIndexMerge, value);
         }
 
         public async Task<bool> UseExternalMergeToolAsync(Models.Change change)
@@ -1024,6 +1125,8 @@ namespace TributaryGit.ViewModels
         private bool _resetAuthor = false;
         private bool _hasRemotes = false;
         private List<Models.Change> _cached = [];
+        private string _autoMergedModelIndex = null;
+        private Mendix.MprMergeResult _lastModelIndexMerge = null;
         private List<Models.Change> _unstaged = [];
         private List<Models.Change> _visibleUnstaged = [];
         private List<Models.Change> _staged = [];
