@@ -430,7 +430,9 @@
                       <TextBlock Grid.Column="1" Classes="table_header" Text="Change" VerticalAlignment="Center"/>
                     </Grid>
                   </Border>
-                  <ListBox Grid.Row="1" Background="Transparent" ItemsSource="{Binding Elements}" SelectedItem="{Binding SelectedElement, Mode=TwoWay}">
+                  <ListBox Grid.Row="1" Background="Transparent" ItemsSource="{Binding Elements}" SelectedItem="{Binding SelectedElement, Mode=TwoWay}"
+                           DoubleTapped="OnModelElementDoubleTapped"
+                           ToolTip.Tip="Double-click an element to open it in Studio Pro">
                     <ListBox.ItemTemplate>
                       <DataTemplate DataType="mx:ModelElementChange">
                         <Grid ColumnDefinitions="*,110" Height="26" Margin="8,0" Background="Transparent" ToolTip.Tip="{Binding Type}">

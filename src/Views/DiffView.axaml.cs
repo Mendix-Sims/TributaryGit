@@ -15,6 +15,25 @@ namespace TributaryGit.Views
             InitializeComponent();
         }
 
+        /// <summary>Mendix: double-click an element of a model diff to open it in Studio Pro (selected when Studio Pro can find it).</summary>
+        private async void OnModelElementDoubleTapped(object sender, TappedEventArgs e)
+        {
+            if (sender is not ListBox { DataContext: Mendix.ModelUnitDiff diff } || !Mendix.StudioProBridge.IsSupported)
+                return;
+            if (e.Source is not Control { DataContext: Mendix.ModelElementChange element })
+                return;
+
+            e.Handled = true;
+            var target = diff.TargetFor(element);
+            if (target == null || string.IsNullOrEmpty(diff.RepoPath))
+                return;
+
+            Models.Notification.Send(diff.RepoPath, $"Opening {target.Label} in Studio Pro…");
+            var error = await Mendix.StudioProBridge.OpenForRepositoryAsync(diff.RepoPath, target);
+            if (error != null)
+                Models.Notification.Send(diff.RepoPath, error, true);
+        }
+
         public void ToggleHotkeyBindings(bool enabled)
         {
             var isMacOS = OperatingSystem.IsMacOS();

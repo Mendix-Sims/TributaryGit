@@ -30,14 +30,41 @@ namespace TributaryGit.Mendix
         /// <summary>The module it belongs to (empty for app-level items).</summary>
         public string Module { get; init; } = string.Empty;
 
+        /// <summary>
+        ///     Element inside the document (a widget, entity, attribute, …), found with Edit › Find… on its name and selected
+        ///     via Edit › Next Find Result. <see cref="FindDocument"/> is the document as the Find results show it
+        ///     ("FinalInspection_Edit", "(Domain model)"). When it can't be found, the document itself is opened.
+        /// </summary>
+        public string FindText { get; init; } = string.Empty;
+        public string FindDocument { get; init; } = string.Empty;
+
+        /// <summary>The same document, with one of its elements to select.</summary>
+        public StudioProTarget WithElement(string elementName, string documentAsFound)
+        {
+            if (string.IsNullOrEmpty(Module) || !StudioProBridge.IsSafeText(elementName) || !StudioProBridge.IsSafeText(documentAsFound))
+                return this;
+            return new()
+            {
+                GoTo = GoTo,
+                Display = Display,
+                ExplorerPath = ExplorerPath,
+                Fallback = Fallback,
+                Module = Module,
+                FindText = elementName,
+                FindDocument = documentAsFound,
+                Label = $"{elementName} in {Label}",
+            };
+        }
+
         /// <summary>Go to leaves out Marketplace modules: for those, go straight to the App Explorer.</summary>
-        public StudioProTarget WithoutGoTo() => ExplorerPath.Length == 0 ? this : new() { ExplorerPath = ExplorerPath, Fallback = Fallback, Label = Label, Module = Module };
+        public StudioProTarget WithoutGoTo() => ExplorerPath.Length == 0 ? this : new() { ExplorerPath = ExplorerPath, Fallback = Fallback, Label = Label, Module = Module, FindText = FindText, FindDocument = FindDocument };
 
         public bool IsValid =>
             (GoTo.Length > 0 || Display.Length > 0 || ExplorerPath.Length > 0) &&
             (GoTo.Length == 0 || StudioProBridge.IsValidQualifiedName(GoTo)) &&
             (Display.Length == 0 || StudioProBridge.IsSafeText(Display)) &&
             (Fallback.Length == 0 || StudioProBridge.IsSafeText(Fallback)) &&
+            (FindText.Length == 0 || (StudioProBridge.IsSafeText(FindText) && StudioProBridge.IsSafeText(FindDocument) && StudioProBridge.IsSafeText(Module))) &&
             (ExplorerPath.Length == 0 || ExplorerPath.Split('|').All(x => x == "**" || StudioProBridge.IsSafeText(x)));
 
         /// <summary>What a model unit opens in Studio Pro, or null (folders, modules, …).</summary>
@@ -124,6 +151,35 @@ namespace TributaryGit.Mendix
         /// <summary>Names shown in Studio Pro / file names: letters, digits, spaces and a few punctuation marks only.</summary>
         public static bool IsSafeText(string text) => !string.IsNullOrEmpty(text) && text.Length <= 200 && SafeTextRegex().IsMatch(text);
 
+        /// <summary>Opens <paramref name="target"/> for the Mendix app in <paramref name="repoPath"/>. null on success, else a message.</summary>
+        public static async Task<string> OpenForRepositoryAsync(string repoPath, StudioProTarget target, string branch = null)
+        {
+            var mx = MendixProject.TryGet(repoPath);
+            if (mx == null || target == null)
+                return "This item can't be opened in Studio Pro.";
+
+            var modules = await Task.Run(() =>
+            {
+                try
+                {
+                    return ModelSnapshot.Load(ModelSource.WorkingTree(mx.RepoPath), mx.MprRelPath)?.Modules();
+                }
+                catch
+                {
+                    return null;
+                }
+            }).ConfigureAwait(false) ?? [];
+
+            // Go to doesn't list Marketplace modules: use the App Explorer for those right away.
+            if (target.Module.Length > 0 && modules.TryGetValue(target.Module, out var fromMarketplace) && fromMarketplace)
+                target = target.WithoutGoTo();
+
+            if (string.IsNullOrEmpty(branch))
+                branch = (await new Commands.QueryCurrentBranch(repoPath).GetResultAsync().ConfigureAwait(false))?.Trim();
+
+            return await OpenAsync(mx.MprFullPath, target, branch, modules.Keys).ConfigureAwait(false);
+        }
+
         /// <param name="modules">All module names of the app (keeps the App Explorer search inside the right module).</param>
         /// <returns>null on success, otherwise a message for the user.</returns>
         public static async Task<string> OpenAsync(string mprFullPath, StudioProTarget target, string branch, IEnumerable<string> modules)
@@ -162,6 +218,9 @@ namespace TributaryGit.Mendix
                     "-Display", Arg(target.Display),
                     "-Explorer", Arg(target.ExplorerPath),
                     "-Fallback", Arg(target.Fallback),
+                    "-FindText", Arg(target.FindText),
+                    "-FindModule", Arg(target.Module),
+                    "-FindDocument", Arg(target.FindDocument),
                     "-Modules", Arg(moduleList),
                     "-Branch", Arg(branch),
                 })
@@ -211,7 +270,7 @@ namespace TributaryGit.Mendix
         [GeneratedRegex(@"^[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*$")]
         private static partial Regex QualifiedNameRegex();
 
-        [GeneratedRegex(@"^[@A-Za-z0-9_][A-Za-z0-9_ .\-\[\]()]*$")]
+        [GeneratedRegex(@"^[@(A-Za-z0-9_][A-Za-z0-9_ .\-\[\]()]*$")]
         private static partial Regex SafeTextRegex();
 
         [GeneratedRegex(@"^[^\x00-\x1f'""`$]+$")]
@@ -219,7 +278,7 @@ namespace TributaryGit.Mendix
 
         // Output: last line is OK | NOTFOUND | NOEXPLORER | TIMEOUT | NOWINDOW | ERROR: message
         private const string Script = """
-            param([string]$Mpr, [string]$GoTo, [string]$Display, [string]$Explorer, [string]$Fallback, [string]$Modules, [string]$Branch, [switch]$DryRun)
+            param([string]$Mpr, [string]$GoTo, [string]$Display, [string]$Explorer, [string]$Fallback, [string]$FindText, [string]$FindModule, [string]$FindDocument, [string]$Modules, [string]$Branch, [switch]$DryRun)
             $ErrorActionPreference = 'Stop'
             try {
               Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
@@ -424,6 +483,87 @@ namespace TributaryGit.Mendix
                 Start-Sleep -Milliseconds 150
               }
 
+              function Invoke-EditMenu([int]$id, [scriptblock]$pick) {
+                $w = Get-Window $id
+                if (-not $w) { return $false }
+                $edit = Get-EditMenu $w
+                if (-not $edit) { return $false }
+                $ec = $edit.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern)
+                $ec.Expand(); Start-Sleep -Milliseconds 250
+                $item = $edit.FindAll($TS::Descendants, $menuCond) | Where-Object $pick | Select-Object -First 1
+                if (-not $item -or -not $item.Current.IsEnabled) { $ec.Collapse(); return $false }
+                $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                return $true
+              }
+
+              function Find-Control($root, $type, [string]$name) {
+                $c = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $type)
+                if ($name) { $c = New-Object System.Windows.Automation.AndCondition($c, (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, $name))) }
+                return $root.FindFirst($TS::Descendants, $c)
+              }
+
+              # An element inside the document: Edit > Find... on its name (match case, whole word), then select the row
+              # before ours in Find Results and run Edit > Next Find Result, which opens the document and selects it.
+              # OK | NOTFOUND
+              function Try-Find([int]$id) {
+                if (-not (Invoke-EditMenu $id { $_.Current.Name -like 'Find*' -and $_.Current.Name -notlike 'Find *' })) { return 'NOTFOUND' }
+                $dlg = $null
+                for ($i = 0; $i -lt 20 -and -not $dlg; $i++) {
+                  Start-Sleep -Milliseconds 150
+                  $dlg = $AE::RootElement.FindAll($TS::Children, (New-Object System.Windows.Automation.PropertyCondition($AE::ProcessIdProperty, $id))) |
+                    ForEach-Object { if ($_.Current.Name -eq 'Find') { $_ } else { $_.FindFirst($TS::Children, (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, 'Find'))) } } |
+                    Where-Object { $_ -and $_.Current.ControlType -eq $CT::Window } | Select-Object -First 1
+                }
+                if (-not $dlg) { return 'NOTFOUND' }
+                (Find-Control $dlg $CT::Edit $null).GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($FindText)
+                foreach ($option in 'Match case', 'Match whole word') {
+                  $cb = Find-Control $dlg $CT::CheckBox $option
+                  if ($cb) { $t = $cb.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern); if ($t.Current.ToggleState -ne 'On') { $t.Toggle() } }
+                }
+                (Find-Control $dlg $CT::Button 'Find').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+
+                # Wait for this search's results ("Found N occurrences of the text '...'").
+                $w = Get-Window $id
+                $status = $null
+                for ($i = 0; $i -lt 60 -and -not $status; $i++) {
+                  Start-Sleep -Milliseconds 250
+                  $status = $w.FindAll($TS::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::Text))) |
+                    Where-Object { $_.Current.Name -like "Found *'$FindText'*" } | Select-Object -First 1
+                }
+                if (-not $status) { return 'NOTFOUND' }
+
+                $first = $w.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, 'Mendix.Modeler.Core.View.ToolWindows.FindResultViewModel')))
+                if (-not $first) { return 'NOTFOUND' }
+                $grid = $walker.GetParent($first)
+                $ic = $grid.GetCurrentPattern([System.Windows.Automation.ItemContainerPattern]::Pattern)
+                $textCond = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::Text)
+                $prev = $null; $before = $null; $target = $null
+                for ($k = 0; $k -lt 2000; $k++) {
+                  $row = $ic.FindItemByProperty($prev, $null, $null)
+                  if (-not $row) { break }
+                  try { $row.GetCurrentPattern([System.Windows.Automation.VirtualizedItemPattern]::Pattern).Realize() } catch {}
+                  # cells: #, Module, Document, Element, Text
+                  $cells = @($row.FindAll($TS::Descendants, $textCond) | ForEach-Object { $_.Current.Name })
+                  if ($cells.Count -ge 5 -and $cells[1] -ieq $FindModule -and $cells[2] -ceq $FindDocument -and $cells[4] -ceq $FindText) { $target = $row; break }
+                  $before = $row; $prev = $row
+                }
+                if (-not $target) { return 'NOTFOUND' }
+
+                if ($before) {
+                  $before.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+                } else {
+                  # ours is the first result: clear the selection so "next" is the first row
+                  foreach ($sel in $grid.GetCurrentPattern([System.Windows.Automation.SelectionPattern]::Pattern).Current.GetSelection()) {
+                    try { $sel.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).RemoveFromSelection() } catch {}
+                  }
+                }
+                Start-Sleep -Milliseconds 150
+                if (-not (Invoke-EditMenu $id { $_.Current.Name -eq 'Next Find Result' })) { return 'NOTFOUND' }
+                Start-Sleep -Milliseconds 400
+                if (-not $target.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected) { return 'NOTFOUND' }
+                return 'OK'
+              }
+
               function Wait-GoTo([int]$id, [string]$qualified, [string]$display) {
                 while ($true) {
                   Activate $id
@@ -445,6 +585,17 @@ namespace TributaryGit.Mendix
               }
 
               $r = 'NOTFOUND'
+              if ($FindText -ne '~') {
+                # wait until the app is loaded (the Edit menu works), then try the element itself
+                for ($k = 0; $k -lt 150 -and (Get-Date) -lt $script:deadline; $k++) {
+                  $w = Get-Window $id
+                  if ($w -and (Get-EditMenu $w)) { break }
+                  Start-Sleep -Seconds 2
+                }
+                Activate $id
+                $r = Try-Find $id
+                if ($r -eq 'OK') { Activate $id; 'OK'; exit 0 }
+              }
               if ($GoTo -ne '~') { $r = Wait-GoTo $id $GoTo $null }
               elseif ($Display -ne '~') { $r = Wait-GoTo $id $null $Display }
               if ($r -in @('TIMEOUT', 'NOWINDOW')) { $r; exit 0 }

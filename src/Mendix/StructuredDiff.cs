@@ -20,6 +20,7 @@ namespace TributaryGit.Mendix
     public sealed class ModelElementChange
     {
         public string Element { get; init; } = string.Empty;
+        public string Name { get; init; } = string.Empty;
         public string Type { get; init; } = string.Empty;
         public string Status { get; init; } = string.Empty;
         public string Location { get; init; } = string.Empty;
@@ -55,6 +56,21 @@ namespace TributaryGit.Mendix
     {
         public string Title { get; init; } = string.Empty;
         public string OldLabel { get; init; } = "Original";
+
+        /// <summary>Mendix app and document this diff belongs to (to open it, or one of its elements, in Studio Pro).</summary>
+        public string RepoPath { get; set; } = string.Empty;
+        public StudioProTarget Document { get; set; }
+        public string DocumentAsFound { get; set; } = string.Empty;
+
+        /// <summary>What double-clicking an element opens: the element itself when it has a name and still exists, else the document.</summary>
+        public StudioProTarget TargetFor(ModelElementChange element)
+        {
+            if (Document == null)
+                return null;
+            if (element == null || element.Status == "Deleted" || string.IsNullOrEmpty(element.Name))
+                return Document;
+            return Document.WithElement(element.Name, DocumentAsFound);
+        }
         public string NewLabel { get; init; } = "New";
 
         /// <summary>The raw line diff (kept for the "Raw" toggle). Set by DiffContext on the UI thread.</summary>
@@ -106,7 +122,7 @@ namespace TributaryGit.Mendix
             private set => SetProperty(ref _summary, value);
         }
 
-        internal ModelUnitDiff(List<ModelElementChange> all)
+        public ModelUnitDiff(List<ModelElementChange> all)
         {
             _all = all;
             RefreshElements();
@@ -292,6 +308,7 @@ namespace TributaryGit.Mendix
                 changes.Add((order[n], new ModelElementChange
                 {
                     Element = n.Label,
+                    Name = n.Name,
                     Type = n.Type,
                     Status = props.Count == 0 && moved ? "Moved" : "Modified",
                     Location = moved ? $"{o.Location} → {n.Location}" : n.Location,
@@ -305,6 +322,7 @@ namespace TributaryGit.Mendix
                 changes.Add((order[n], new ModelElementChange
                 {
                     Element = n.Label,
+                    Name = n.Name,
                     Type = n.Type,
                     Status = "Added",
                     Location = n.Location,

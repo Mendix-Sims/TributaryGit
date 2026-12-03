@@ -139,7 +139,17 @@ namespace TributaryGit.Mendix
             var title = $"{MendixProject.FriendlyType(doc.GetString("$Type"))} '{doc.GetString("Name")}'" + (string.IsNullOrEmpty(module) ? string.Empty : $" in {module}");
             string Side(string rev) => rev == null ? "Working copy" : rev.Length == 0 ? "Staged" : rev.Length >= 40 ? rev[..10] : rev;
 
-            return StructuredDiff.Compute(oldDoc, newDoc, raw?.Diff, raw?.Option, title, oldIsEmpty ? "Original" : Side(oldRev), Side(newRev));
+            var diff = StructuredDiff.Compute(oldDoc, newDoc, raw?.Diff, raw?.Option, title, oldIsEmpty ? "Original" : Side(oldRev), Side(newRev));
+            if (newDoc != null)
+            {
+                var type = newDoc.GetString("$Type");
+                var name = newDoc.GetString("Name");
+                diff.RepoPath = repo;
+                diff.Document = StudioProTarget.ForUnit(type, name, module);
+                // how Studio Pro's Find results name the document
+                diff.DocumentAsFound = type == "DomainModels$DomainModel" ? "(Domain model)" : name;
+            }
+            return diff;
         }
 
         /// <summary>Maps a <see cref="Models.DiffOption"/> to (old, new) sides. null rev = working tree, "" = index.</summary>

@@ -628,25 +628,8 @@ namespace TributaryGit.ViewModels
                 return;
 
             var target = change.StudioProTarget;
-            var mx = _mendix;
             SendNotification($"Opening {target.Label} in Studio Pro…");
-            var modules = await Task.Run(() =>
-            {
-                try
-                {
-                    return TributaryGit.Mendix.ModelSnapshot.Load(TributaryGit.Mendix.ModelSource.WorkingTree(mx.RepoPath), mx.MprRelPath)?.Modules();
-                }
-                catch
-                {
-                    return null;
-                }
-            }) ?? [];
-
-            // Go to doesn't list Marketplace modules: use the App Explorer for those right away.
-            if (target.Module.Length > 0 && modules.TryGetValue(target.Module, out var fromMarketplace) && fromMarketplace)
-                target = target.WithoutGoTo();
-
-            var error = await TributaryGit.Mendix.StudioProBridge.OpenAsync(mx.MprFullPath, target, CurrentBranch?.Name, modules.Keys);
+            var error = await TributaryGit.Mendix.StudioProBridge.OpenForRepositoryAsync(FullPath, target, CurrentBranch?.Name);
             if (error != null)
                 SendNotification(error, true);
         }

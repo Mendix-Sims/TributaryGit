@@ -90,5 +90,39 @@ namespace TributaryGit.Tests
             Assert.Equal("", t.GoTo);
             Assert.Equal("Administration|**|Account_Overview", t.ExplorerPath);
         }
+        [Fact]
+        public void Elements_AreFoundByName_InTheirDocument()
+        {
+            var page = StudioProTarget.ForUnit("Forms$Page", "FinalInspection_Edit", "Quality");
+            var diff = new ModelUnitDiff([]) { Document = page, DocumentAsFound = "FinalInspection_Edit" };
+
+            var widget = diff.TargetFor(new ModelElementChange { Element = "Text 'text7'", Name = "text7", Status = "Moved" });
+            Assert.Equal("text7", widget.FindText);
+            Assert.Equal("FinalInspection_Edit", widget.FindDocument);
+            Assert.Equal("Quality", widget.Module);
+            Assert.Equal("Quality.FinalInspection_Edit", widget.GoTo);   // still opens the page when Find has no match
+
+            // deleted or unnamed elements: just the document
+            Assert.Same(page, diff.TargetFor(new ModelElementChange { Name = "layoutGrid1", Status = "Deleted" }));
+            Assert.Same(page, diff.TargetFor(new ModelElementChange { Name = "", Status = "Modified" }));
+        }
+
+        [Fact]
+        public void DomainModelElements_UseTheDomainModelAsDocument()
+        {
+            var dm = StudioProTarget.ForUnit("DomainModels$DomainModel", "", "Scheduling");
+            var diff = new ModelUnitDiff([]) { Document = dm, DocumentAsFound = "(Domain model)" };
+            var entity = diff.TargetFor(new ModelElementChange { Name = "FabBudget", Status = "Modified" });
+            Assert.Equal("FabBudget", entity.FindText);
+            Assert.Equal("(Domain model)", entity.FindDocument);
+            Assert.True(entity.IsValid);
+        }
+
+        [Fact]
+        public void UnsafeElementNames_FallBackToTheDocument()
+        {
+            var page = StudioProTarget.ForUnit("Forms$Page", "P", "M");
+            Assert.Same(page, page.WithElement("a'; calc", "P"));
+        }
     }
 }
