@@ -70,6 +70,14 @@ namespace TributaryGit.Views
             InitializeComponent();
         }
 
+        protected override void OnClosing(WindowClosingEventArgs e)
+        {
+            // Closing mid-install would leave the restart to a dialog that no longer exists.
+            if (DataContext is ViewModels.SelfUpdate { IsInstalling: true })
+                e.Cancel = true;
+            base.OnClosing(e);
+        }
+
         private void CloseWindow(object _1, RoutedEventArgs _2)
         {
             Close();
@@ -77,8 +85,21 @@ namespace TributaryGit.Views
 
         private void GotoDownload(object _, RoutedEventArgs e)
         {
-            Native.OS.OpenBrowser("https://github.com/Mendix-Sims/TributaryGit/releases/latest");
+            Native.OS.OpenBrowser(Models.SelfUpdater.ReleasesPage);
             e.Handled = true;
+        }
+
+        private async void InstallUpdate(object _, RoutedEventArgs e)
+        {
+            e.Handled = true;
+            if (DataContext is ViewModels.SelfUpdate vm)
+                await vm.InstallAsync();
+        }
+
+        private void CancelInstall(object _, RoutedEventArgs e)
+        {
+            e.Handled = true;
+            (DataContext as ViewModels.SelfUpdate)?.CancelInstall();
         }
 
         private void IgnoreThisVersion(object sender, RoutedEventArgs e)

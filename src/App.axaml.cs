@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
 
@@ -23,6 +22,10 @@ namespace TributaryGit
         [STAThread]
         public static void Main(string[] args)
         {
+            // Started by the in-app updater: wait for the previous version to close first.
+            args = Models.SelfUpdater.HandleAfterUpdateArgs(args);
+            Models.SelfUpdater.CleanupPreviousVersion();
+
             Native.OS.SetupBasicDirectories();
 
             AppDomain.CurrentDomain.UnhandledException += (_, e) =>
@@ -539,31 +542,18 @@ namespace TributaryGit
         #endregion
 
         #region Check for Updates
-        private const string UPDATE_FEED_URL = ""; // set to TributaryGit's version.json once releases are published
-
         private void Check4Update(bool manually = false)
         {
             if (_launcher != null)
                 _launcher.NewVersion = null;
 
-            // TributaryGit has no release feed yet. The inherited SourceGit feed would offer SourceGit builds,
-            // so automatic checks are skipped and a manual check explains why.
-            if (string.IsNullOrEmpty(UPDATE_FEED_URL))
-            {
-                if (manually)
-                    ShowSelfUpdateResult(new Models.SelfUpdateFailed(new Exception("TributaryGit does not have an update channel yet.")));
-                return;
-            }
-
             Task.Run(async () =>
             {
                 try
                 {
-                    // Fetch latest release information.
-                    using var client = new HttpClient();
-                    client.Timeout = TimeSpan.FromSeconds(5);
-
-                    var data = await client.GetStringAsync(UPDATE_FEED_URL);
+                    // Latest published release of Mendix-Sims/TributaryGit (GitHub API; drafts and pre-releases excluded).
+                    using var client = Models.SelfUpdater.CreateClient(TimeSpan.FromSeconds(10));
+                    var data = await client.GetStringAsync(Models.SelfUpdater.LatestReleaseApi);
                     var ver = JsonSerializer.Deserialize(data, JsonCodeGen.Default.Version);
                     if (ver == null)
                         return;

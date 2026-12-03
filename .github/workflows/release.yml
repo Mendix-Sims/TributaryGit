@@ -64,3 +64,18 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: gh release upload "$TAG" packages/*
+      - name: Publish to the public releases repository (update channel)
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.version.outputs.version }}
+          SOURCE_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASES_REPO: Mendix-Sims/TributaryGit-releases
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::RELEASES_REPO_TOKEN is not set: the release was not copied to $RELEASES_REPO, so TributaryGit will not offer it as an update."
+            exit 0
+          fi
+          # same notes as the release just created in this repository
+          GH_TOKEN="$SOURCE_TOKEN" gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body --jq .body > notes.md
+          gh release create "$TAG" -R "$RELEASES_REPO" --target main -t "$VERSION" -F notes.md packages/*

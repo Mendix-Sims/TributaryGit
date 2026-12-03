@@ -56,7 +56,7 @@ them, and how the branches flowed together.
 
 ### Install
 
-Download the file for your system from the [latest release](https://github.com/Mendix-Sims/TributaryGit/releases/latest)
+Download the file for your system from the [latest release](https://github.com/Mendix-Sims/TributaryGit-releases/releases/latest)
 (no GitHub account needed).
 
 #### Windows
@@ -332,8 +332,14 @@ and select it under *Repository Configure → Git → Conventional Commit Types*
 
 ### Updates
 
-There is no update channel yet; *Check for updates* says so. `UPDATE_FEED_URL` in `src/App.axaml.cs` will point to
-TributaryGit's own release feed once releases are published.
+TributaryGit checks the public [TributaryGit-releases](https://github.com/Mendix-Sims/TributaryGit-releases) repository
+at startup (*Preferences → Check for updates on startup*) and from *Check for Updates*. When a newer version exists:
+
+- **Install and Restart** (Windows zip folder, macOS `.app`, Linux AppImage): downloads the file for your system, checks
+  it against the release's `SHA256SUMS`, replaces the installed copy and restarts. Nothing is changed if any step fails.
+  The previous files are removed on the next start.
+- **Download** opens the release page, for `.deb`/`.rpm` installs or folders TributaryGit can't write to (e.g. Program Files).
+- **Skip This Version** stops the reminder for that release.
 
 ---
 
@@ -379,6 +385,11 @@ tests, and native publish for Windows, macOS and Linux (`.github/workflows`).
 Pushing a `v*` tag builds, packages and publishes a GitHub release (`.github/workflows/release.yml`). Signing switches
 on by itself for each platform once its repository secrets exist (Settings → Secrets and variables → Actions); without
 them the release is published unsigned, with a warning in the run.
+
+The source repository is private, so the release is also copied to the public
+[TributaryGit-releases](https://github.com/Mendix-Sims/TributaryGit-releases) repository, which is where downloads and
+in-app updates come from. This needs the secret `RELEASES_REPO_TOKEN`: a fine-grained personal access token with
+**Contents: read and write** on `Mendix-Sims/TributaryGit-releases` only.
 
 | Platform | Secrets | Result |
 |---|---|---|

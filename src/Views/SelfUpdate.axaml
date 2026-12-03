@@ -69,21 +69,54 @@
                 <v:UpdateInfoView/>
               </Border>
 
+              <TextBlock Margin="0,8,0,0" MaxWidth="500"
+                         HorizontalAlignment="Center"
+                         TextWrapping="Wrap"
+                         Text="{Binding $parent[v:SelfUpdate].((vm:SelfUpdate)DataContext).Status}"
+                         IsVisible="{Binding $parent[v:SelfUpdate].((vm:SelfUpdate)DataContext).Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
               <StackPanel Margin="0,8,0,0" Orientation="Horizontal" HorizontalAlignment="Center">
                 <Button Classes="flat primary"
                         Height="30"
-                        Click="GotoDownload"
+                        Click="InstallUpdate"
+                        IsVisible="{Binding $parent[v:SelfUpdate].((vm:SelfUpdate)DataContext).CanInstall}"
+                        IsEnabled="{Binding !$parent[v:SelfUpdate].((vm:SelfUpdate)DataContext).IsInstalling}"
+                        ToolTip.Tip="Downloads the new version, checks it against the release checksums, replaces this copy and restarts TributaryGit."
                         HorizontalContentAlignment="Center"
                         VerticalContentAlignment="Center">
                   <StackPanel Orientation="Horizontal">
-                    <Path Width="12" Height="12" Data="{StaticResource Icons.Pull}" Fill="{DynamicResource AccentButtonForeground}"/>
-                    <TextBlock Text="{DynamicResource Text.SelfUpdate.GotoDownload}" Margin="8,0,0,0" Foreground="{DynamicResource AccentButtonForeground}"/>
+                    <Path Width="12" Height="12" Data="{StaticResource Icons.SoftwareUpdate}" Fill="{DynamicResource AccentButtonForeground}"/>
+                    <TextBlock Text="Install and Restart" Margin="8,0,0,0" Foreground="{DynamicResource AccentButtonForeground}"/>
                   </StackPanel>
                 </Button>
 
                 <Button Classes="flat"
                         Height="30"
                         Margin="8,0,0,0"
+                        Click="CancelInstall"
+                        Content="{DynamicResource Text.Cancel}"
+                        IsVisible="{Binding $parent[v:SelfUpdate].((vm:SelfUpdate)DataContext).IsInstalling}"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center"/>
+
+                <Button Classes="flat"
+                        Height="30"
+                        Margin="8,0,0,0"
+                        Click="GotoDownload"
+                        IsEnabled="{Binding !$parent[v:SelfUpdate].((vm:SelfUpdate)DataContext).IsInstalling}"
+                        ToolTip.Tip="Opens the release page to download the new version yourself."
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center">
+                  <StackPanel Orientation="Horizontal">
+                    <Path Width="12" Height="12" Data="{StaticResource Icons.Pull}"/>
+                    <TextBlock Text="{DynamicResource Text.SelfUpdate.GotoDownload}" Margin="8,0,0,0"/>
+                  </StackPanel>
+                </Button>
+
+                <Button Classes="flat"
+                        Height="30"
+                        Margin="8,0,0,0"
+                        IsEnabled="{Binding !$parent[v:SelfUpdate].((vm:SelfUpdate)DataContext).IsInstalling}"
                         Click="IgnoreThisVersion"
                         HorizontalContentAlignment="Center"
                         VerticalContentAlignment="Center">
