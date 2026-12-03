@@ -62,14 +62,6 @@ namespace TributaryGit.Views
 
         private async void OnUnstagedChangeDoubleTapped(object _, RoutedEventArgs e)
         {
-            if (DataContext is ViewModels.WorkingCopy { Repository: { IsMendix: true } mxRepo, SelectedUnstaged: { Count: 1 } single } && single.Changes[0].CanOpenInStudioPro)
-            {
-                // Mendix documents open in Studio Pro (stage them with the Stage button or the context menu).
-                e.Handled = true;
-                await mxRepo.OpenInStudioProAsync(single.Changes[0]);
-                return;
-            }
-
             if (DataContext is ViewModels.WorkingCopy { SelectedUnstaged: { Count: > 0 } selection } vm)
             {
                 var next = UnstagedChangesView.GetNextChangeWithoutSelection();
@@ -81,13 +73,6 @@ namespace TributaryGit.Views
 
         private async void OnStagedChangeDoubleTapped(object _, RoutedEventArgs e)
         {
-            if (DataContext is ViewModels.WorkingCopy { Repository: { IsMendix: true } mxRepo, SelectedStaged: { Count: 1 } single } && single.Changes[0].CanOpenInStudioPro)
-            {
-                e.Handled = true;
-                await mxRepo.OpenInStudioProAsync(single.Changes[0]);
-                return;
-            }
-
             if (DataContext is ViewModels.WorkingCopy { SelectedStaged: { Count: > 0 } selection } vm)
             {
                 var next = StagedChangesView.GetNextChangeWithoutSelection();
@@ -1372,7 +1357,6 @@ namespace TributaryGit.Views
             var item = new MenuItem();
             item.Header = $"Open in Studio Pro ({change.StudioProTarget.Label})";
             item.Icon = this.CreateMenuIcon("Icons.OpenWith");
-            item.Tag = "Double-click";
             item.Click += async (_, ev) =>
             {
                 ev.Handled = true;
@@ -1393,7 +1377,6 @@ namespace TributaryGit.Views
                 var studioPro = new MenuItem();
                 studioPro.Header = "Studio Pro";
                 studioPro.Icon = this.CreateMenuIcon("Icons.OpenWith");
-                studioPro.Tag = "Double-click";
                 studioPro.Click += async (_, ev) =>
                 {
                     ev.Handled = true;

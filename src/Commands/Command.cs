@@ -101,7 +101,13 @@ namespace TributaryGit.Commands
                 {
                     var errMsg = string.Join("\n", errs).Trim();
                     if (!string.IsNullOrEmpty(errMsg))
-                        RaiseException(errMsg);
+                    {
+                        // Mendix: conflicts Studio Pro resolves by itself (model index, theme-cache) are resolved here;
+                        // git's error is only shown when something is left over.
+                        var (resolved, reason) = await Mendix.ConflictAutoResolver.TryResolveAsync(WorkingDirectory, errMsg, Log).ConfigureAwait(false);
+                        if (!resolved)
+                            RaiseException(string.IsNullOrEmpty(reason) ? errMsg : $"{errMsg}\n\nTributaryGit could not merge the model index like Studio Pro: {reason}");
+                    }
                 }
 
                 return false;

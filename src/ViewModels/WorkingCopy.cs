@@ -608,18 +608,7 @@ namespace TributaryGit.ViewModels
             var rel = change.Path;
             log.AppendLine($"$ Merging the Mendix model index {rel} row by row (like Studio Pro)\n");
 
-            var result = await Task.Run(() =>
-            {
-                using var reader = new Mendix.BlobReader(repoPath);
-                var r = Mendix.MprIndexMerge.Merge(
-                    reader.Read($":1:{rel}"),
-                    reader.Read($":2:{rel}"),
-                    reader.Read($":3:{rel}"),
-                    unit => Mendix.MprReader.ReadShared(Path.Combine(repoPath, unit)));
-                if (r.Success)
-                    File.WriteAllBytes(Path.Combine(repoPath, rel), r.Merged);
-                return r;
-            });
+            var result = await Task.Run(() => Mendix.ConflictAutoResolver.MergeModelIndex(repoPath, rel));
 
             log.AppendLine(result.Message);
             foreach (var id in result.ConflictingUnits.Take(20))
