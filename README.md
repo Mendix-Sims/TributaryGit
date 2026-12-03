@@ -56,9 +56,8 @@ them, and how the branches flowed together.
 
 ### Install
 
-Download the file for your system from the [Releases](https://github.com/Mendix-Sims/TributaryGit/releases) page. The
-repository is private: sign in to GitHub in the browser, or use the GitHub CLI, e.g.
-`gh release download v2026.26 -R Mendix-Sims/TributaryGit -p '*win-x64.zip'`.
+Download the file for your system from the [latest release](https://github.com/Mendix-Sims/TributaryGit/releases/latest)
+(no GitHub account needed).
 
 #### Windows
 
