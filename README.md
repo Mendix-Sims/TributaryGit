@@ -54,18 +54,66 @@ them, and how the branches flowed together.
 | [.NET 10 SDK](https://dotnet.microsoft.com/download) | Only to build from source. |
 | `git config core.longpaths true` (Windows) | Mendix apps contain very long paths (`node_modules` inside JavaScript actions). Studio Pro sets this for repos it clones. |
 
-### Run it
+### Install
+
+Download the file for your system from the [Releases](https://github.com/Mendix-Sims/TributaryGit/releases) page. The
+repository is private: sign in to GitHub in the browser, or use the GitHub CLI, e.g.
+`gh release download v2026.26 -R Mendix-Sims/TributaryGit -p '*win-x64.zip'`.
+
+#### Windows
+
+Extract the whole `tributarygit_<version>.win-x64.zip` (or `win-arm64`) and run `TributaryGit\TributaryGit.exe`.
+The exe needs the DLLs next to it (`libSkiaSharp.dll`, `libHarfBuzzSharp.dll`, `av_libglesv2.dll`, `e_sqlite3.dll`,
+`libonigwrap.dll`): copy the whole folder, never just the `.exe`. If files are missing, TributaryGit says which ones
+instead of starting. Until releases are signed, SmartScreen shows "Unknown publisher": choose **More info → Run anyway**.
+
+#### macOS
+
+Unzip `tributarygit_<version>.osx-arm64.zip` (Apple Silicon) or `osx-x64.zip` (Intel) and move `TributaryGit.app` to
+*Applications*. Until releases are notarized, open it the first time with right-click → **Open** (or *System Settings →
+Privacy & Security → Open Anyway*).
+
+#### Linux
+
+Needs glibc 2.34 or newer (Ubuntu 22.04+, Debian 12+, Fedora 35+, RHEL 9+) and Git 2.25.1+. Pick **amd64 / x86_64**
+for normal PCs and **arm64 / aarch64** for ARM machines (`uname -m` tells you which).
+
+Ubuntu / Debian — `.deb` (installs the dependencies and adds TributaryGit to the app menu):
+
+```sh
+sudo apt install ./tributarygit_<version>-1_amd64.deb
+tributarygit
+```
+
+Fedora / RHEL — `.rpm`:
+
+```sh
+sudo dnf install ./tributarygit-<version>-1.x86_64.rpm
+tributarygit
+```
+
+Any distribution, without installing — AppImage:
+
+```sh
+chmod +x tributarygit-<version>.linux.amd64.AppImage
+./tributarygit-<version>.linux.amd64.AppImage
+```
+
+If the AppImage reports a FUSE error, install `libfuse2` (`libfuse2t64` on Ubuntu 24.04) or run it with
+`--appimage-extract-and-run`. If ICU is missing, install `libicu` (e.g. `libicu70` on Ubuntu 22.04). To check a
+download, run `sha256sum -c SHA256SUMS --ignore-missing` in the download folder.
+
+#### First start
+
+Open a repository with **Open Local Repository** (or drag a folder onto the window), or pass a path on the command
+line.
+
+### Build from source
 
 ```sh
 git clone --recurse-submodules <this repository>
 dotnet run --project src/TributaryGit.csproj
 ```
-
-Or start a built `TributaryGit.exe` directly. On Windows the exe needs the DLLs next to it (`libSkiaSharp.dll`,
-`libHarfBuzzSharp.dll`, `av_libglesv2.dll`, `e_sqlite3.dll`, `libonigwrap.dll`): to use it on another PC, copy the whole
-folder or extract the complete `TributaryGit-win-x64.zip` — never just the `.exe`. If files are missing, TributaryGit
-says which ones instead of starting. Open a repository with **Open Local Repository** (or drag a folder onto
-the window), or pass a path on the command line.
 
 ### Sign in to Mendix Team Server
 
