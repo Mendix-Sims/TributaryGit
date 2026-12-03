@@ -147,8 +147,27 @@
             CornerRadius="8">
       <Border CornerRadius="8" ClipToBounds="True">
         <Grid RowDefinitions="Auto,*">
-          <!-- In-Progress Information Bar -->
-          <Grid Grid.Row="0" Height="28" ColumnDefinitions="*,Auto,Auto,Auto" Background="{DynamicResource Brush.Conflict}" IsVisible="{Binding InProgressContext, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <!-- In-Progress Information Bar: Mendix (Atlas) red while conflicts are left, green once everything is resolved -->
+          <Grid Grid.Row="0" Height="28" ColumnDefinitions="*,Auto,Auto,Auto"
+                Classes="inprogress_band"
+                Classes.resolved="{Binding !WorkingCopy.HasUnsolvedConflicts, FallbackValue=False}"
+                ToolTip.Tip="{Binding WorkingCopy.HasUnsolvedConflicts, Converter={x:Static c:BoolConverters.ToInProgressBandTip}, FallbackValue=''}"
+                IsVisible="{Binding InProgressContext, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <Grid.Resources>
+              <SolidColorBrush x:Key="Brush.Conflict.Foreground" Color="White"/>
+              <SolidColorBrush x:Key="Brush.InProgress.Highlight" Color="#FFF3B8"/>
+            </Grid.Resources>
+            <Grid.Styles>
+              <Style Selector="Grid.inprogress_band">
+                <Setter Property="Background" Value="#D9363E"/>
+              </Style>
+              <Style Selector="Grid.inprogress_band.resolved">
+                <Setter Property="Background" Value="#2E9E3A"/>
+              </Style>
+              <Style Selector="Grid.inprogress_band Button.flat">
+                <Setter Property="Foreground" Value="White"/>
+              </Style>
+            </Grid.Styles>
             <ContentControl Grid.Column="0" Margin="8,0" Content="{Binding InProgressContext}">
               <ContentControl.DataTemplates>
                 <DataTemplate DataType="m:Commit">
@@ -173,7 +192,7 @@
                       <TextBlock FontWeight="Bold" Margin="4,0,0,0" Foreground="{DynamicResource Brush.Conflict.Foreground}" Text="{DynamicResource Text.InProgress.CherryPick.Head}"/>
                       <TextBlock FontWeight="Bold"
                                  Margin="4,0,0,0"
-                                 Foreground="DarkOrange"
+                                 Foreground="{DynamicResource Brush.InProgress.Highlight}"
                                  FontFamily="{DynamicResource Fonts.Monospace}"
                                  Text="{Binding Head.SHA, Converter={x:Static c:StringConverters.ToShortSHA}}"
                                  ToolTip.Tip="{Binding Head}"/>
@@ -192,7 +211,7 @@
                                  IsVisible="{Binding StoppedAt, Converter={x:Static ObjectConverters.IsNotNull}}" />
                       <TextBlock FontWeight="Bold"
                                  Margin="4,0,0,0"
-                                 Foreground="DarkOrange"
+                                 Foreground="{DynamicResource Brush.InProgress.Highlight}"
                                  Text="{Binding StoppedAt.SHA, Converter={x:Static c:StringConverters.ToShortSHA}}"
                                  FontFamily="{DynamicResource Fonts.Monospace}"
                                  IsVisible="{Binding StoppedAt, Converter={x:Static ObjectConverters.IsNotNull}}"
@@ -212,7 +231,7 @@
                       <TextBlock FontWeight="Bold" Margin="4,0,0,0" Foreground="{DynamicResource Brush.Conflict.Foreground}" Text="{DynamicResource Text.InProgress.Revert.Head}"/>
                       <TextBlock FontWeight="Bold"
                                  Margin="4,0,0,0"
-                                 Foreground="DarkOrange"
+                                 Foreground="{DynamicResource Brush.InProgress.Highlight}"
                                  FontFamily="{DynamicResource Fonts.Monospace}"
                                  Text="{Binding Head.SHA, Converter={x:Static c:StringConverters.ToShortSHA}}"
                                  ToolTip.Tip="{Binding Head}"/>
@@ -226,9 +245,9 @@
                   <StackPanel Orientation="Horizontal">
                     <TextBlock FontWeight="Bold" Foreground="{DynamicResource Brush.Conflict.Foreground}" Text="{DynamicResource Text.InProgress.Merge}"/>
                     <TextBlock FontWeight="Bold" Margin="4,0,0,0" Foreground="{DynamicResource Brush.Conflict.Foreground}" Text="{DynamicResource Text.InProgress.Merge.Operating}"/>
-                    <TextBlock FontWeight="Bold" Margin="4,0,0,0" Foreground="DarkOrange" Text="{Binding SourceName}" ToolTip.Tip="{Binding Source}"/>
+                    <TextBlock FontWeight="Bold" Margin="4,0,0,0" Foreground="{DynamicResource Brush.InProgress.Highlight}" Text="{Binding SourceName}" ToolTip.Tip="{Binding Source}"/>
                     <TextBlock FontWeight="Bold" Margin="4,0,0,0" Foreground="{DynamicResource Brush.Conflict.Foreground}" Text="→"/>
-                    <TextBlock FontWeight="Bold" Margin="4,0,0,0" Foreground="DarkOrange" Text="{Binding Current}"/>
+                    <TextBlock FontWeight="Bold" Margin="4,0,0,0" Foreground="{DynamicResource Brush.InProgress.Highlight}" Text="{Binding Current}"/>
                   </StackPanel>
                 </DataTemplate>
 
@@ -257,7 +276,7 @@
                            IsVisible="{Binding IsSkippingOrAbortingMerge, Mode=OneWay}">
               <v:LoadingIcon.Styles>
                 <Style Selector="Path">
-                  <Setter Property="Fill" Value="Black"/>
+                  <Setter Property="Fill" Value="White"/>
                 </Style>
               </v:LoadingIcon.Styles>
             </v:LoadingIcon>
