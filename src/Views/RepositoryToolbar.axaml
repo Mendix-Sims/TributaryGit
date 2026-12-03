@@ -40,6 +40,16 @@
         <Path Width="13" Height="13" Margin="0,1.5,0,0" Data="{StaticResource Icons.Statistics}"/>
       </Button>
 
+      <!-- Mendix app: Studio Pro version badge + Mendix actions -->
+      <Button Classes="icon_button" Margin="6,0,0,0" Padding="2,0"
+              Click="OpenMendixMenu"
+              IsVisible="{Binding IsMendix}"
+              ToolTip.Tip="{Binding Mendix.Tooltip, FallbackValue=''}">
+        <Border CornerRadius="3" Padding="6,1" Background="{DynamicResource Brush.Accent}">
+          <TextBlock Text="{Binding Mendix.ToolbarLabel, FallbackValue=''}" Foreground="White" FontSize="11" FontWeight="Bold"/>
+        </Border>
+      </Button>
+
       <!-- New TributaryGit version: red reminder until installed or skipped -->
       <Button Classes="icon_button" Margin="6,0,0,0" Padding="0"
               Click="OpenNewVersion"
@@ -59,16 +69,6 @@
               <Run Text="{Binding $parent[Window].((vm:Launcher)DataContext).NewVersion.TagName, FallbackValue=''}"/>
             </TextBlock>
           </StackPanel>
-        </Border>
-      </Button>
-
-      <!-- Mendix app: Studio Pro version badge + Mendix actions -->
-      <Button Classes="icon_button" Margin="6,0,0,0" Padding="2,0"
-              Click="OpenMendixMenu"
-              IsVisible="{Binding IsMendix}"
-              ToolTip.Tip="{Binding Mendix.Tooltip, FallbackValue=''}">
-        <Border CornerRadius="3" Padding="6,1" Background="{DynamicResource Brush.Accent}">
-          <TextBlock Text="{Binding Mendix.ToolbarLabel, FallbackValue=''}" Foreground="White" FontSize="11" FontWeight="Bold"/>
         </Border>
       </Button>
     </StackPanel>
