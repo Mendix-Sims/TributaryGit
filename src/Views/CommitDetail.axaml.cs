@@ -40,6 +40,22 @@ namespace TributaryGit.Views
             openWith.IsEnabled = change.Index != Models.ChangeState.Deleted;
             if (openWith.IsEnabled)
             {
+                // Mendix: Open > Studio Pro (same as double-click).
+                if (repo.IsMendix && change.CanOpenInStudioPro && Mendix.StudioProBridge.IsSupported)
+                {
+                    var studioPro = new MenuItem();
+                    studioPro.Header = "Studio Pro";
+                    studioPro.Icon = this.CreateMenuIcon("Icons.OpenWith");
+                    studioPro.Tag = "Double-click";
+                    studioPro.Click += async (_, ev) =>
+                    {
+                        ev.Handled = true;
+                        await repo.OpenInStudioProAsync(change);
+                    };
+                    openWith.Items.Add(studioPro);
+                    openWith.Items.Add(new MenuItem() { Header = "-" });
+                }
+
                 var defaultEditor = new MenuItem();
                 defaultEditor.Header = App.Text("Open.SystemDefaultEditor");
                 defaultEditor.Click += async (_, ev) =>

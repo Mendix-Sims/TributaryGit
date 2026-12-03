@@ -322,7 +322,7 @@ namespace TributaryGit.Views
                         menu.Items.Add(new MenuItem() { Header = "-" });
                     }
 
-                    TryAddOpenFileToContextMenu(menu, path);
+                    TryAddOpenFileToContextMenu(menu, path, repo, change);
 
                     var diffWithMerger = new MenuItem();
                     diffWithMerger.Header = App.Text("OpenInExternalMergeTool");
@@ -1013,7 +1013,7 @@ namespace TributaryGit.Views
                         menu.Items.Add(new MenuItem() { Header = "-" });
                     }
 
-                    TryAddOpenFileToContextMenu(menu, path);
+                    TryAddOpenFileToContextMenu(menu, path, repo, change);
 
                     var openWithMerger = new MenuItem();
                     openWithMerger.Header = App.Text("OpenInExternalMergeTool");
@@ -1381,13 +1381,31 @@ namespace TributaryGit.Views
             return item;
         }
 
-        private void TryAddOpenFileToContextMenu(ContextMenu menu, string fullpath)
+        private void TryAddOpenFileToContextMenu(ContextMenu menu, string fullpath, ViewModels.Repository repo = null, Models.Change change = null)
         {
             var openWith = new MenuItem();
             openWith.Header = App.Text("Open");
             openWith.Icon = this.CreateMenuIcon("Icons.OpenWith");
-            openWith.IsEnabled = File.Exists(fullpath);
-            if (openWith.IsEnabled)
+
+            // Mendix: Open > Studio Pro (same as double-click).
+            if (repo is { IsMendix: true } && change is { CanOpenInStudioPro: true } && Mendix.StudioProBridge.IsSupported)
+            {
+                var studioPro = new MenuItem();
+                studioPro.Header = "Studio Pro";
+                studioPro.Icon = this.CreateMenuIcon("Icons.OpenWith");
+                studioPro.Tag = "Double-click";
+                studioPro.Click += async (_, ev) =>
+                {
+                    ev.Handled = true;
+                    await repo.OpenInStudioProAsync(change);
+                };
+                openWith.Items.Add(studioPro);
+                if (File.Exists(fullpath))
+                    openWith.Items.Add(new MenuItem() { Header = "-" });
+            }
+
+            openWith.IsEnabled = File.Exists(fullpath) || openWith.Items.Count > 0;
+            if (File.Exists(fullpath))
             {
                 var defaultEditor = new MenuItem();
                 defaultEditor.Header = App.Text("Open.SystemDefaultEditor");
