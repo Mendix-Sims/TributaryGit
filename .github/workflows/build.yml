@@ -17,7 +17,9 @@ jobs:
             os: macos-15-intel
             runtime: osx-x64
           - name: macOS (Apple Silicon)
-            os: macos-latest
+            # Cross-compiled on Intel: GitHub's Apple Silicon runners are often unavailable ("not acquired ... capacity
+            # constraints") and cancel the release. Tests run on the Intel runner; the arm64 binary is NativeAOT output.
+            os: macos-15-intel
             runtime: osx-arm64
           - name: Linux
             os: ubuntu-latest

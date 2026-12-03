@@ -87,7 +87,9 @@ jobs:
           name: tributarygit.${{ matrix.runtime }}
   osx-app:
     name: Package macOS
-    runs-on: macos-latest
+    # Intel runner for both: packaging is arch-independent (clang -arch builds the arm64 helper), and Apple Silicon
+    # runners are frequently out of capacity.
+    runs-on: macos-15-intel
     env:
       HAS_MACOS_SIGNING: ${{ secrets.MACOS_CERT_P12_BASE64 != '' && secrets.MACOS_SIGN_IDENTITY != '' }}
     strategy:
