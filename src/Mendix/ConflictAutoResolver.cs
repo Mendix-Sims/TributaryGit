@@ -97,8 +97,9 @@ namespace TributaryGit.Mendix
                 }
             }
 
+            // --force: theme-cache is often in .gitignore while still tracked; only these conflicted paths are added.
             if (toStage.Count > 0)
-                Git(repo, ["add", "--", .. toStage]);
+                Git(repo, ["add", "--force", "--", .. toStage]);
 
             if (remaining.Count > 0)
                 log?.AppendLine($"TributaryGit: still to resolve: {string.Join(", ", remaining)}");

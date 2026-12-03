@@ -40,6 +40,10 @@ namespace TributaryGit.Tests
             File.WriteAllText(Path.Combine(repo.Path, "notes.txt"), "base\n");
             repo.Git("add -A");
             repo.Git("commit -q -m base");
+            // like real apps: theme-cache is ignored but still tracked, so plain `git add` refuses it
+            File.WriteAllText(Path.Combine(repo.Path, ".gitignore"), "theme-cache/\n");
+            repo.Git("add .gitignore");
+            repo.Git("commit -q -m ignore-theme-cache");
 
             repo.Git("checkout -q -b feature");
             WriteApp(repo, "a1", "b0", ".x{color:green}\n");   // feature changes element A
