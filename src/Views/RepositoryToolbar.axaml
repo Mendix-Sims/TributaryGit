@@ -37,7 +37,8 @@
       <Button Classes="icon_button" MinWidth="46" Height="46" Padding="4,2" Margin="2,0,0,0" Tapped="Fetch">
         <ToolTip.Tip>
           <StackPanel Orientation="Vertical">
-            <TextBlock Text="{DynamicResource Text.Fetch}"/>
+            <TextBlock Text="{DynamicResource Text.Fetch}" FontWeight="Bold"/>
+            <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.Fetch}" Foreground="{DynamicResource Brush.FG2}"/>
             <TextBlock Classes="small italic" Margin="0,4,0,0" Text="{DynamicResource Text.CtrlClickTip}" Foreground="{DynamicResource Brush.FG2}"/>
           </StackPanel>
         </ToolTip.Tip>
@@ -51,7 +52,8 @@
       <Button Classes="icon_button" MinWidth="46" Height="46" Padding="4,2" Margin="2,0,0,0" Tapped="Pull" IsVisible="{Binding !IsBare}" IsEnabled="{Binding !IsBare}">
         <ToolTip.Tip>
           <StackPanel Orientation="Vertical">
-            <TextBlock Text="{DynamicResource Text.Pull}"/>
+            <TextBlock Text="{DynamicResource Text.Pull}" FontWeight="Bold"/>
+            <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.Pull}" Foreground="{DynamicResource Brush.FG2}"/>
             <TextBlock Classes="small italic" Margin="0,4,0,0" Text="{DynamicResource Text.CtrlClickTip}" Foreground="{DynamicResource Brush.FG2}"/>
           </StackPanel>
         </ToolTip.Tip>
@@ -71,7 +73,8 @@
       <Button Classes="icon_button" MinWidth="46" Height="46" Padding="4,2" Margin="2,0,0,0" Tapped="Push">
         <ToolTip.Tip>
           <StackPanel Orientation="Vertical">
-            <TextBlock Text="{DynamicResource Text.Push}"/>
+            <TextBlock Text="{DynamicResource Text.Push}" FontWeight="Bold"/>
+            <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.Push}" Foreground="{DynamicResource Brush.FG2}"/>
             <TextBlock Classes="small italic" Margin="0,4,0,0" Text="{DynamicResource Text.CtrlClickTip}" Foreground="{DynamicResource Brush.FG2}"/>
           </StackPanel>
         </ToolTip.Tip>
@@ -91,7 +94,8 @@
       <Button Classes="icon_button" MinWidth="46" Height="46" Padding="4,2" Margin="2,0,0,0" Tapped="StashAll" IsVisible="{Binding !IsBare}">
         <ToolTip.Tip>
           <StackPanel Orientation="Vertical">
-            <TextBlock Text="{DynamicResource Text.Stash}"/>
+            <TextBlock Text="{DynamicResource Text.Stash}" FontWeight="Bold"/>
+            <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.Stash}" Foreground="{DynamicResource Brush.FG2}"/>
             <TextBlock Classes="small italic" Margin="0,4,0,0" Text="{DynamicResource Text.CtrlClickTip}" Foreground="{DynamicResource Brush.FG2}"/>
           </StackPanel>
         </ToolTip.Tip>
@@ -102,7 +106,13 @@
         </StackPanel>
       </Button>
 
-      <Button Classes="icon_button" MinWidth="46" Height="46" Padding="4,2" Margin="2,0,0,0" Command="{Binding ApplyPatch}" IsVisible="{Binding !IsBare}" ToolTip.Tip="{DynamicResource Text.Apply.Title}">
+      <Button Classes="icon_button" MinWidth="46" Height="46" Padding="4,2" Margin="2,0,0,0" Command="{Binding ApplyPatch}" IsVisible="{Binding !IsBare}">
+        <ToolTip.Tip>
+          <StackPanel Orientation="Vertical">
+            <TextBlock Text="{DynamicResource Text.Apply.Title}" FontWeight="Bold"/>
+            <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.Patch}" Foreground="{DynamicResource Brush.FG2}"/>
+          </StackPanel>
+        </ToolTip.Tip>
         <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
           <Path Width="18" Height="18" Data="{StaticResource Icons.ApplyPatch}"/>
           <TextBlock Classes="toolbar_label" Text="Patch"/>
@@ -116,11 +126,14 @@
 
       <Button Classes="icon_button" MinWidth="46" Height="46" Padding="4,2" Margin="2,0,0,0" Command="{Binding CreateNewBranch}" HotKey="{OnPlatform Ctrl+B, macOS=⌘+B}">
         <ToolTip.Tip>
-          <TextBlock>
-            <Run Text="{DynamicResource Text.Repository.NewBranch}"/>
-            <Run Text=" "/>
-            <Run Text="{OnPlatform Ctrl+B, macOS=⌘+B}" FontSize="11" Foreground="{DynamicResource MenuFlyoutItemKeyboardAcceleratorTextForeground}"/>
-          </TextBlock>
+          <StackPanel Orientation="Vertical">
+            <TextBlock>
+              <Run Text="{DynamicResource Text.Repository.NewBranch}" FontWeight="Bold"/>
+              <Run Text=" "/>
+              <Run Text="{OnPlatform Ctrl+B, macOS=⌘+B}" FontSize="11" Foreground="{DynamicResource MenuFlyoutItemKeyboardAcceleratorTextForeground}"/>
+            </TextBlock>
+            <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.Branch}" Foreground="{DynamicResource Brush.FG2}"/>
+          </StackPanel>
         </ToolTip.Tip>
         <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
           <Path Width="18" Height="18" Data="{StaticResource Icons.Branch.Add}"/>
@@ -128,35 +141,65 @@
         </StackPanel>
       </Button>
 
-      <Button Classes="icon_button" MinWidth="46" Height="46" Padding="4,2" Margin="2,0,0,0" Click="OpenGitFlowMenu" IsVisible="{Binding !IsBare}" ToolTip.Tip="{DynamicResource Text.GitFlow}">
+      <Button Classes="icon_button" MinWidth="46" Height="46" Padding="4,2" Margin="2,0,0,0" Click="OpenGitFlowMenu" IsVisible="{Binding !IsBare}">
+        <ToolTip.Tip>
+          <StackPanel Orientation="Vertical">
+            <TextBlock Text="{DynamicResource Text.GitFlow}" FontWeight="Bold"/>
+            <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.GitFlow}" Foreground="{DynamicResource Brush.FG2}"/>
+          </StackPanel>
+        </ToolTip.Tip>
         <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
           <Path Width="18" Height="18" Data="{StaticResource Icons.GitFlow}"/>
           <TextBlock Classes="toolbar_label" Text="Git-Flow"/>
         </StackPanel>
       </Button>
 
-      <Button Classes="icon_button" MinWidth="46" Height="46" Padding="4,2" Margin="2,0,0,0" Click="OpenGitLFSMenu" IsVisible="{Binding !IsBare}" ToolTip.Tip="{DynamicResource Text.GitLFS}">
+      <Button Classes="icon_button" MinWidth="46" Height="46" Padding="4,2" Margin="2,0,0,0" Click="OpenGitLFSMenu" IsVisible="{Binding !IsBare}">
+        <ToolTip.Tip>
+          <StackPanel Orientation="Vertical">
+            <TextBlock Text="{DynamicResource Text.GitLFS}" FontWeight="Bold"/>
+            <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.LFS}" Foreground="{DynamicResource Brush.FG2}"/>
+          </StackPanel>
+        </ToolTip.Tip>
         <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
           <Path Width="18" Height="18" Data="{StaticResource Icons.LFS}"/>
           <TextBlock Classes="toolbar_label" Text="LFS"/>
         </StackPanel>
       </Button>
 
-      <Button Classes="icon_button" MinWidth="46" Height="46" Padding="4,2" Margin="2,0,0,0" Click="StartBisect" IsVisible="{Binding !IsBare}" ToolTip.Tip="{DynamicResource Text.Bisect}">
+      <Button Classes="icon_button" MinWidth="46" Height="46" Padding="4,2" Margin="2,0,0,0" Click="StartBisect" IsVisible="{Binding !IsBare}">
+        <ToolTip.Tip>
+          <StackPanel Orientation="Vertical">
+            <TextBlock Text="{DynamicResource Text.Bisect}" FontWeight="Bold"/>
+            <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.Bisect}" Foreground="{DynamicResource Brush.FG2}"/>
+          </StackPanel>
+        </ToolTip.Tip>
         <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
           <Path Width="18" Height="18" Data="{StaticResource Icons.Bisect}"/>
           <TextBlock Classes="toolbar_label" Text="Bisect"/>
         </StackPanel>
       </Button>
 
-      <Button Classes="icon_button" MinWidth="46" Height="46" Padding="4,2" Margin="2,0,0,0" Click="OpenCustomActionMenu" ToolTip.Tip="{DynamicResource Text.Repository.CustomActions}">
+      <Button Classes="icon_button" MinWidth="46" Height="46" Padding="4,2" Margin="2,0,0,0" Click="OpenCustomActionMenu">
+        <ToolTip.Tip>
+          <StackPanel Orientation="Vertical">
+            <TextBlock Text="{DynamicResource Text.Repository.CustomActions}" FontWeight="Bold"/>
+            <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.Actions}" Foreground="{DynamicResource Brush.FG2}"/>
+          </StackPanel>
+        </ToolTip.Tip>
         <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
           <Path Width="18" Height="18" Data="{StaticResource Icons.Action}"/>
           <TextBlock Classes="toolbar_label" Text="Actions"/>
         </StackPanel>
       </Button>
 
-      <Button Classes="icon_button" MinWidth="46" Height="46" Padding="4,2" Margin="2,0,0,0" Click="Cleanup" ToolTip.Tip="{DynamicResource Text.Repository.Clean}">
+      <Button Classes="icon_button" MinWidth="46" Height="46" Padding="4,2" Margin="2,0,0,0" Click="Cleanup">
+        <ToolTip.Tip>
+          <StackPanel Orientation="Vertical">
+            <TextBlock Text="{DynamicResource Text.Repository.Clean}" FontWeight="Bold"/>
+            <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.Cleanup}" Foreground="{DynamicResource Brush.FG2}"/>
+          </StackPanel>
+        </ToolTip.Tip>
         <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
           <Path Width="18" Height="18" Margin="0,1,0,0" Data="{StaticResource Icons.Clean}"/>
           <TextBlock Classes="toolbar_label" Text="Cleanup"/>
@@ -178,8 +221,13 @@
 
       <Border Grid.Column="1"
               Margin="6,0"
-              Background="Transparent"
-              ToolTip.Tip="{Binding CurrentBranch?.Name, TargetNullValue='--', Mode=OneWay}">
+              Background="Transparent">
+        <ToolTip.Tip>
+          <StackPanel Orientation="Vertical">
+            <TextBlock Text="{Binding CurrentBranch?.Name, TargetNullValue='--', Mode=OneWay}" FontWeight="Bold"/>
+            <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.CurrentBranch}" Foreground="{DynamicResource Brush.FG2}"/>
+          </StackPanel>
+        </ToolTip.Tip>
         <TextBlock Text="{Binding CurrentBranch?.Name, TargetNullValue='--', Mode=OneWay}"
                    TextTrimming="CharacterEllipsis"/>
       </Border>
@@ -187,8 +235,13 @@
       <Button Grid.Column="2"
               Classes="icon_button"
               Width="32"
-              Click="NavigateToHead"
-              ToolTip.Tip="{DynamicResource Text.Repository.NavigateToCurrentHead}">
+              Click="NavigateToHead">
+        <ToolTip.Tip>
+          <StackPanel Orientation="Vertical">
+            <TextBlock Text="{DynamicResource Text.Repository.NavigateToCurrentHead}" FontWeight="Bold"/>
+            <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.NavigateToHead}" Foreground="{DynamicResource Brush.FG2}"/>
+          </StackPanel>
+        </ToolTip.Tip>
         <Path Width="14" Height="14"
               Margin="0,1,0,0"
               Data="{StaticResource Icons.Target}"/>

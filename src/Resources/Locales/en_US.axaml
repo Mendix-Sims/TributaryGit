@@ -817,6 +817,19 @@
   <x:String x:Key="Text.Repository.BranchSort" xml:space="preserve">Sort</x:String>
   <x:String x:Key="Text.Repository.BranchSort.ByCommitterDate" xml:space="preserve">By Committer Date</x:String>
   <x:String x:Key="Text.Repository.BranchSort.ByName" xml:space="preserve">By Name</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.Fetch" xml:space="preserve">Downloads new commits and branches from the remote (Team Server). Your files and current branch are not changed, so it is always safe.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.Pull" xml:space="preserve">Fetches, then merges the remote changes into your current branch (like &quot;Update&quot; in Studio Pro). Close the app in Studio Pro first.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.Push" xml:space="preserve">Uploads your commits to the remote (like &quot;Commit &amp; Push&quot; in Studio Pro). For Mendix apps it also adds and pushes the Studio Pro metadata the Portal needs.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.Stash" xml:space="preserve">Puts your uncommitted changes aside so the working copy is clean. Re-apply them later from Stashes in the sidebar.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.Patch" xml:space="preserve">Applies a .patch or .diff file to your working copy.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.Branch" xml:space="preserve">Creates a new branch from the current commit.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.GitFlow" xml:space="preserve">Helpers for the Git-Flow workflow: start and finish feature, release and hotfix branches. Usually not used with Mendix.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.LFS" xml:space="preserve">Git Large File Storage: keeps big binary files outside the repository. Not used by Mendix apps.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.Bisect" xml:space="preserve">Finds the commit that introduced a bug: mark commits as good or bad and Git halves the range each step.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.Actions" xml:space="preserve">Runs your own commands or scripts on this repository. Add them in Preferences or the repository settings.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.Cleanup" xml:space="preserve">Runs git gc and prune: compacts the repository and removes unused data to save disk space. Your changes are not touched.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.NavigateToHead" xml:space="preserve">Scrolls the history to the commit you are on (HEAD) and selects it.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.CurrentBranch" xml:space="preserve">The branch you are on.</x:String>
   <x:String x:Key="Text.Repository.Clean" xml:space="preserve">Cleanup (GC &amp; Prune)</x:String>
   <x:String x:Key="Text.Repository.CleanTips" xml:space="preserve">Run `git gc` command for this repository.</x:String>
   <x:String x:Key="Text.Repository.ClearAllCommitsFilter" xml:space="preserve">Clear all</x:String>
@@ -836,10 +849,10 @@
   <x:String x:Key="Text.Repository.FilterCommits.Include" xml:space="preserve">Filter in commit graph</x:String>
   <x:String x:Key="Text.Repository.FilterCommits.Summary" xml:space="preserve">filter(s) enabled</x:String>
   <x:String x:Key="Text.Repository.FocusOnCurrentBranch" xml:space="preserve">Focus on Current Branch
-  
-When this is toggled, all history filters will be cleared. And only commits belong to the current branch or its upstream (if it has one) will be listed in `Dashboard` page.
 
-Manually add a branch/tag history filter will disable this feature automatically.</x:String>
+Shows only the current branch (and its remote counterpart) in the history and hides all other branches. Click again to show everything.
+
+Turning it on clears the branch and tag filters; adding a filter yourself turns it off.</x:String>
   <x:String x:Key="Text.Repository.HistoriesLayout" xml:space="preserve">Layout</x:String>
   <x:String x:Key="Text.Repository.HistoriesLayout.Horizontal" xml:space="preserve">Horizontal</x:String>
   <x:String x:Key="Text.Repository.HistoriesLayout.Vertical" xml:space="preserve">Vertical</x:String>
