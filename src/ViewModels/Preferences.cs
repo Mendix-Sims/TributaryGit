@@ -496,10 +496,16 @@ namespace TributaryGit.ViewModels
             if (!_check4UpdatesOnStartup)
                 return false;
 
-            var lastCheck = DateTime.UnixEpoch.AddSeconds(LastCheckUpdateTime).ToLocalTime();
-            var now = DateTime.Now;
+            // Checked on every start (one small request), so the "Update available" button is always current.
+            return true;
+        }
 
-            if (lastCheck.Year == now.Year && lastCheck.Month == now.Month && lastCheck.Day == now.Day)
+        /// <summary>The update dialog opens by itself at most once a day; the red toolbar button stays until updated or skipped.</summary>
+        public bool ShouldAutoPromptUpdate()
+        {
+            var lastPrompt = DateTime.UnixEpoch.AddSeconds(LastCheckUpdateTime).ToLocalTime();
+            var now = DateTime.Now;
+            if (lastPrompt.Date == now.Date)
                 return false;
 
             LastCheckUpdateTime = now.Subtract(DateTime.UnixEpoch.ToLocalTime()).TotalSeconds;

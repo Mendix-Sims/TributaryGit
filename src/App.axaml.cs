@@ -570,7 +570,9 @@ namespace TributaryGit
                         if (!ver.IsNewVersion || ver.TagName == ViewModels.Preferences.Instance.IgnoreUpdateTag)
                             return;
 
-                        _launcher.NewVersion = ver;
+                        Dispatcher.UIThread.Post(() => _launcher.NewVersion = ver);
+                        if (ViewModels.Preferences.Instance.ShouldAutoPromptUpdate())
+                            ShowSelfUpdateResult(ver);
                     }
                 }
                 catch (Exception e)
@@ -581,6 +583,13 @@ namespace TributaryGit
             });
         }
 
+        /// <summary>Opens the update dialog for the version found by the update check (red "Update available" button).</summary>
+        public static void ShowNewVersion()
+        {
+            if (Current is App { _launcher.NewVersion: { } ver } app)
+                app.ShowSelfUpdateResult(ver);
+        }
+
         private void ShowSelfUpdateResult(object data)
         {
             try
@@ -589,6 +598,12 @@ namespace TributaryGit
                 {
                     if (Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } owner })
                     {
+                        // The startup check can finish before the main window is on screen.
+                        for (var i = 0; i < 50 && !owner.IsVisible; i++)
+                            await Task.Delay(200);
+                        if (!owner.IsVisible)
+                            return;
+
                         var ctx = new ViewModels.SelfUpdate { Data = data };
                         var dialog = new Views.SelfUpdate() { DataContext = ctx };
                         await dialog.ShowDialog(owner);

@@ -433,17 +433,10 @@ namespace TributaryGit.Views
             e.Handled = true;
         }
 
-        private async void OnShowNewVersion(object sender, RoutedEventArgs e)
+        private void OnShowNewVersion(object sender, RoutedEventArgs e)
         {
-            if (DataContext is ViewModels.Launcher { NewVersion: { } ver } vm)
-            {
-                vm.NewVersion = null;
-
-                var ctx = new ViewModels.SelfUpdate { Data = ver };
-                var dialog = new SelfUpdate() { DataContext = ctx };
-                await dialog.ShowDialog(this);
-            }
-
+            // The reminder stays until the update is installed or skipped.
+            App.ShowNewVersion();
             e.Handled = true;
         }
 

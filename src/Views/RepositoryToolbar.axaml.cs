@@ -18,6 +18,12 @@ namespace TributaryGit.Views
             InitializeComponent();
         }
 
+        private void OpenNewVersion(object _, RoutedEventArgs e)
+        {
+            App.ShowNewVersion();
+            e.Handled = true;
+        }
+
         private void OpenWithExternalTools(object sender, RoutedEventArgs ev)
         {
             if (sender is Button button && DataContext is ViewModels.Repository repo)

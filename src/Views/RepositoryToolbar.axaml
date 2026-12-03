@@ -40,6 +40,28 @@
         <Path Width="13" Height="13" Margin="0,1.5,0,0" Data="{StaticResource Icons.Statistics}"/>
       </Button>
 
+      <!-- New TributaryGit version: red reminder until installed or skipped -->
+      <Button Classes="icon_button" Margin="6,0,0,0" Padding="0"
+              Click="OpenNewVersion"
+              IsVisible="{Binding $parent[Window].((vm:Launcher)DataContext).NewVersion, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
+        <ToolTip.Tip>
+          <StackPanel Orientation="Vertical">
+            <TextBlock Text="A new version of TributaryGit is available" FontWeight="Bold"/>
+            <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Foreground="{DynamicResource Brush.FG2}"
+                       Text="Click to see what's new. Install and Restart updates TributaryGit in a few seconds; your repositories are not touched."/>
+          </StackPanel>
+        </ToolTip.Tip>
+        <Border Height="20" CornerRadius="10" Padding="8,0" Background="#D13438">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Path Width="11" Height="11" Data="{StaticResource Icons.SoftwareUpdate}" Fill="White"/>
+            <TextBlock Margin="5,0,0,0" FontSize="11" FontWeight="Bold" Foreground="White">
+              <Run Text="Update available"/>
+              <Run Text="{Binding $parent[Window].((vm:Launcher)DataContext).NewVersion.TagName, FallbackValue=''}"/>
+            </TextBlock>
+          </StackPanel>
+        </Border>
+      </Button>
+
       <!-- Mendix app: Studio Pro version badge + Mendix actions -->
       <Button Classes="icon_button" Margin="6,0,0,0" Padding="2,0"
               Click="OpenMendixMenu"

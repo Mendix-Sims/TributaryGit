@@ -105,7 +105,11 @@ namespace TributaryGit.Views
         private void IgnoreThisVersion(object sender, RoutedEventArgs e)
         {
             if (sender is Button { DataContext: Models.Version ver })
+            {
                 ViewModels.Preferences.Instance.IgnoreUpdateTag = ver.TagName;
+                if (App.GetLauncher() is { } launcher)
+                    launcher.NewVersion = null;
+            }
 
             Close();
             e.Handled = true;
