@@ -295,8 +295,10 @@ namespace TributaryGit.Mendix
                 }
                 if (-not $box) { return 'WAIT' }
 
-                if ($qualified) { $query = $qualified.Substring($qualified.IndexOf('.') + 1); $needle = "StorageObject = $qualified," }
-                else { $query = $display -replace ' \[.*$', ''; $needle = "DisplayText = $display," }
+                # Include the module in the search: the result list only builds the rows on screen, so a broad
+                # search ("Domain model" in an app with 60 modules) can hide the one we want.
+                if ($qualified) { $dot = $qualified.IndexOf('.'); $query = $qualified.Substring($dot + 1) + ' ' + $qualified.Substring(0, $dot); $needle = "StorageObject = $qualified," }
+                else { $query = $display.Replace(' [', ' ').Replace(']', ''); $needle = "DisplayText = $display," }
                 $box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($query)
 
                 $popup = $box
@@ -309,6 +311,23 @@ namespace TributaryGit.Mendix
                   if ($items.Count -eq $lastCount -and $i -ge 3) { $stable++ } else { $stable = 0 }
                   $lastCount = $items.Count
                   $match = $items | Where-Object { $_.Current.Name.IndexOf($needle, [StringComparison]::OrdinalIgnoreCase) -ge 0 } | Select-Object -First 1
+                  if (-not $match -and $items.Count -gt 0) {
+                    try {
+                      $ic = $walker.GetParent($items[0]).GetCurrentPattern([System.Windows.Automation.ItemContainerPattern]::Pattern)
+                      $prevItem = $null
+                      for ($k = 0; $k -lt 500; $k++) {
+                        $it = $ic.FindItemByProperty($prevItem, $null, $null)
+                        if (-not $it) { break }
+                        $prevItem = $it
+                        if ($it.Current.Name.IndexOf($needle, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+                          try { $it.GetCurrentPattern([System.Windows.Automation.VirtualizedItemPattern]::Pattern).Realize() } catch {}
+                          try { $it.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView() } catch {}
+                          $match = $it
+                          break
+                        }
+                      }
+                    } catch {}
+                  }
                   if ($match) {
                     try { $match.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select() } catch {}
                     Start-Sleep -Milliseconds 200
@@ -340,13 +359,16 @@ namespace TributaryGit.Mendix
 
                 $segs = $Explorer.Split('|')
                 $searchValue.SetValue($segs[$segs.Length - 1])
-                Start-Sleep -Milliseconds 800
+                $result = 'NOTFOUND'
+                foreach ($wait in 800, 1500, 3000) {
+                  # Large apps take a moment to filter the tree: walk again if the item isn't there yet.
+                  Start-Sleep -Milliseconds $wait
 
                 # Walk the filtered tree in order. Each next segment must be a direct child of the previous match:
                 # rows are indented per level, and the first row after a match is always one level deeper.
                 $ic = $grid.GetCurrentPattern([System.Windows.Automation.ItemContainerPattern]::Pattern)
                 $textCond = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::Text)
-                $i = 0; $prev = $null; $result = 'NOTFOUND'; $parentX = $null; $childX = $null
+                $i = 0; $prev = $null; $parentX = $null; $childX = $null
                 for ($guard = 0; $guard -lt 5000; $guard++) {
                   $item = $ic.FindItemByProperty($prev, $null, $null)
                   if (-not $item) { break }
@@ -380,6 +402,8 @@ namespace TributaryGit.Mendix
                   Press $id $grid '{ENTER}'
                   $result = 'OK'
                   break
+                }
+                if ($result -eq 'OK') { break }
                 }
                 Start-Sleep -Milliseconds 300
                 try { $searchValue.SetValue('') } catch {}
