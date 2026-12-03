@@ -1370,7 +1370,7 @@ namespace TributaryGit.Views
                 return null;
 
             var item = new MenuItem();
-            item.Header = $"Open in Studio Pro ({change.MendixQualifiedName})";
+            item.Header = $"Open in Studio Pro ({change.StudioProTarget.Label})";
             item.Icon = this.CreateMenuIcon("Icons.OpenWith");
             item.Tag = "Double-click";
             item.Click += async (_, ev) =>

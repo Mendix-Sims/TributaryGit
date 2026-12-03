@@ -104,14 +104,15 @@ namespace TributaryGit.Mendix
                             var friendly = char.ToUpperInvariant(info.FriendlyType[0]) + info.FriendlyType[1..];
                             c.MendixModule = string.IsNullOrEmpty(info.Module) ? "App" : info.Module;
                             c.MendixDocument = (string.IsNullOrEmpty(info.Name) ? friendly : $"{friendly} '{info.Name}'").Replace('/', '∕');
-                            var qualified = $"{info.Module}.{info.Name}";
-                            if (newSnap != null && newSnap.Mpr.Units.ContainsKey(id) && StudioProBridge.IsValidQualifiedName(qualified))
-                                c.MendixQualifiedName = qualified;
+                            if (newSnap != null && newSnap.Mpr.Units.ContainsKey(id))
+                                c.StudioProTarget = StudioProTarget.ForUnit(info.Type, info.Name, info.Module);
                             continue;
                         }
                     }
 
                     c.MendixLabel = category;
+                    if (!MendixProject.IsUnitPath(c.Path) && File.Exists(Path.Combine(repo, c.Path)))
+                        c.StudioProTarget = StudioProTarget.ForFile(c.Path.Replace('\\', '/'));
                 }
             }
             catch (Exception ex)

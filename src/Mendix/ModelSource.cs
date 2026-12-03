@@ -186,6 +186,22 @@ namespace TributaryGit.Mendix
             return info;
         }
 
+        /// <summary>All modules of the app: name -> installed from the Marketplace.</summary>
+        public Dictionary<string, bool> Modules()
+        {
+            var modules = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (id, row) in Mpr.Units)
+            {
+                if (!row.ContainmentName.Equals("Modules", StringComparison.Ordinal))
+                    continue;
+                var doc = SafeParse(ReadUnitContents(id));
+                var name = doc?.GetString("Name");
+                if (!string.IsNullOrEmpty(name))
+                    modules[name] = doc["FromAppStore"] is true;
+            }
+            return modules;
+        }
+
         /// <summary>Walks up the container chain to the unit that lives in the project's `Modules` containment.</summary>
         public string FindModuleName(Guid id)
         {

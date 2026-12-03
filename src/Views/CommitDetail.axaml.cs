@@ -147,7 +147,7 @@ namespace TributaryGit.Views
             if (repo.IsMendix && change.CanOpenInStudioPro && Mendix.StudioProBridge.IsSupported)
             {
                 var openInStudioPro = new MenuItem();
-                openInStudioPro.Header = $"Open in Studio Pro ({change.MendixQualifiedName})";
+                openInStudioPro.Header = $"Open in Studio Pro ({change.StudioProTarget.Label})";
                 openInStudioPro.Icon = this.CreateMenuIcon("Icons.OpenWith");
                 openInStudioPro.Tag = "Double-click";
                 openInStudioPro.Click += async (_, ev) =>
