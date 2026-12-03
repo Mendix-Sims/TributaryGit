@@ -10,15 +10,33 @@
              x:DataType="vm:Repository">
   <Grid ColumnDefinitions="*,Auto,0,*">
     <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="4,0,0,0">
-      <Button Classes="icon_button" Width="32" Click="OpenWithExternalTools" ToolTip.Tip="{DynamicResource Text.Repository.OpenWithExternalTools}">
+      <Button Classes="icon_button" Width="32" Click="OpenWithExternalTools">
+        <ToolTip.Tip>
+          <StackPanel Orientation="Vertical">
+            <TextBlock Text="{DynamicResource Text.Repository.OpenWithExternalTools}" FontWeight="Bold"/>
+            <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.OpenWithExternalTools}" Foreground="{DynamicResource Brush.FG2}"/>
+          </StackPanel>
+        </ToolTip.Tip>
         <Path Width="14" Height="14" Data="{StaticResource Icons.OpenWith}"/>
       </Button>
 
-      <Button Classes="icon_button" Width="32" Click="OpenGitLogs" ToolTip.Tip="{DynamicResource Text.Repository.ViewLogs}">
+      <Button Classes="icon_button" Width="32" Click="OpenGitLogs">
+        <ToolTip.Tip>
+          <StackPanel Orientation="Vertical">
+            <TextBlock Text="{DynamicResource Text.Repository.ViewLogs}" FontWeight="Bold"/>
+            <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.ViewLogs}" Foreground="{DynamicResource Brush.FG2}"/>
+          </StackPanel>
+        </ToolTip.Tip>
         <Path Width="14" Height="14" Margin="0,1,0,0" Data="{StaticResource Icons.Logs}"/>
       </Button>
 
-      <Button Classes="icon_button" Width="32" Click="OpenStatistics" ToolTip.Tip="{DynamicResource Text.Repository.Statistics}">
+      <Button Classes="icon_button" Width="32" Click="OpenStatistics">
+        <ToolTip.Tip>
+          <StackPanel Orientation="Vertical">
+            <TextBlock Text="{DynamicResource Text.Repository.Statistics}" FontWeight="Bold"/>
+            <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.Statistics}" Foreground="{DynamicResource Brush.FG2}"/>
+          </StackPanel>
+        </ToolTip.Tip>
         <Path Width="13" Height="13" Margin="0,1.5,0,0" Data="{StaticResource Icons.Statistics}"/>
       </Button>
 

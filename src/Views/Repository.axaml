@@ -50,22 +50,28 @@
 
         <ListBoxItem ToolTip.Placement="Right">
           <ToolTip.Tip>
-            <TextBlock>
-              <Run Text="{DynamicResource Text.Dashboard}" Foreground="{DynamicResource Brush.FG1}"/>
-              <Run Text=" "/>
-              <Run Text="{OnPlatform Ctrl+1, macOS=⌘+1}" FontSize="11" Foreground="{DynamicResource MenuFlyoutItemKeyboardAcceleratorTextForeground}"/>
-            </TextBlock>
+            <StackPanel Orientation="Vertical">
+              <TextBlock>
+                <Run Text="{DynamicResource Text.Dashboard}" Foreground="{DynamicResource Brush.FG1}" FontWeight="Bold"/>
+                <Run Text=" "/>
+                <Run Text="{OnPlatform Ctrl+1, macOS=⌘+1}" FontSize="11" Foreground="{DynamicResource MenuFlyoutItemKeyboardAcceleratorTextForeground}"/>
+              </TextBlock>
+              <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.Dashboard}" Foreground="{DynamicResource Brush.FG2}"/>
+            </StackPanel>
           </ToolTip.Tip>
           <Path Classes="icon" Data="{StaticResource Icons.Dashboard}"/>
         </ListBoxItem>
 
         <ListBoxItem IsVisible="{Binding !IsBare}" ToolTip.Placement="Right">
           <ToolTip.Tip>
-            <TextBlock>
-              <Run Text="{DynamicResource Text.WorkingCopy}" Foreground="{DynamicResource Brush.FG1}"/>
-              <Run Text=" "/>
-              <Run Text="{OnPlatform Ctrl+2, macOS=⌘+2}" FontSize="11" Foreground="{DynamicResource MenuFlyoutItemKeyboardAcceleratorTextForeground}"/>
-            </TextBlock>
+            <StackPanel Orientation="Vertical">
+              <TextBlock>
+                <Run Text="{DynamicResource Text.WorkingCopy}" Foreground="{DynamicResource Brush.FG1}" FontWeight="Bold"/>
+                <Run Text=" "/>
+                <Run Text="{OnPlatform Ctrl+2, macOS=⌘+2}" FontSize="11" Foreground="{DynamicResource MenuFlyoutItemKeyboardAcceleratorTextForeground}"/>
+              </TextBlock>
+              <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.WorkingCopy}" Foreground="{DynamicResource Brush.FG2}"/>
+            </StackPanel>
           </ToolTip.Tip>
           <Grid>
             <Path Classes="icon" Data="{StaticResource Icons.Changes}"/>
@@ -91,11 +97,14 @@
 
         <ListBoxItem IsVisible="{Binding !IsBare}" ToolTip.Placement="Right">
           <ToolTip.Tip>
-            <TextBlock>
-              <Run Text="{DynamicResource Text.Stashes}" Foreground="{DynamicResource Brush.FG1}"/>
-              <Run Text=" "/>
-              <Run Text="{OnPlatform Ctrl+3, macOS=⌘+3}" FontSize="11" Foreground="{DynamicResource MenuFlyoutItemKeyboardAcceleratorTextForeground}"/>
-            </TextBlock>
+            <StackPanel Orientation="Vertical">
+              <TextBlock>
+                <Run Text="{DynamicResource Text.Stashes}" Foreground="{DynamicResource Brush.FG1}" FontWeight="Bold"/>
+                <Run Text=" "/>
+                <Run Text="{OnPlatform Ctrl+3, macOS=⌘+3}" FontSize="11" Foreground="{DynamicResource MenuFlyoutItemKeyboardAcceleratorTextForeground}"/>
+              </TextBlock>
+              <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.Stashes}" Foreground="{DynamicResource Brush.FG2}"/>
+            </StackPanel>
           </ToolTip.Tip>
           <Grid>
             <Path Classes="icon" Data="{StaticResource Icons.Stashes}"/>
@@ -119,8 +128,13 @@
               Width="40" Height="40"
               Margin="4,0"
               Click="OnOpenConfigure"
-              ToolTip.Tip="{DynamicResource Text.Repository.Configure}"
               ToolTip.Placement="Right">
+        <ToolTip.Tip>
+          <StackPanel Orientation="Vertical">
+            <TextBlock Text="{DynamicResource Text.Repository.Configure}" FontWeight="Bold"/>
+            <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.Configure}" Foreground="{DynamicResource Brush.FG2}"/>
+          </StackPanel>
+        </ToolTip.Tip>
         <Path Width="18" Height="18" Data="{StaticResource Icons.Settings}"/>
       </Button>
     </Grid>
@@ -356,8 +370,13 @@
                             Classes="icon_button"
                             Width="14"
                             Margin="8,0"
-                            Click="OnOpenSortLocalBranchMenu"
-                            ToolTip.Tip="{DynamicResource Text.Repository.BranchSort}">
+                            Click="OnOpenSortLocalBranchMenu">
+                      <ToolTip.Tip>
+                        <StackPanel Orientation="Vertical">
+                          <TextBlock Text="{DynamicResource Text.Repository.BranchSort}" FontWeight="Bold"/>
+                          <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.BranchSort}" Foreground="{DynamicResource Brush.FG2}"/>
+                        </StackPanel>
+                      </ToolTip.Tip>
                       <Grid>
                         <Path Width="12" Height="12" Data="{StaticResource Icons.OrderByName}" IsVisible="{Binding IsSortingLocalBranchByName, Mode=OneWay}"/>
                         <Path Width="12" Height="12" Data="{StaticResource Icons.OrderByTime}" IsVisible="{Binding !IsSortingLocalBranchByName, Mode=OneWay}"/>
@@ -387,14 +406,25 @@
                             Classes="icon_button"
                             Width="14"
                             Margin="8,0,0,0"
-                            Click="OnOpenSortRemoteBranchMenu"
-                            ToolTip.Tip="{DynamicResource Text.Repository.BranchSort}">
+                            Click="OnOpenSortRemoteBranchMenu">
+                      <ToolTip.Tip>
+                        <StackPanel Orientation="Vertical">
+                          <TextBlock Text="{DynamicResource Text.Repository.BranchSort}" FontWeight="Bold"/>
+                          <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.BranchSort}" Foreground="{DynamicResource Brush.FG2}"/>
+                        </StackPanel>
+                      </ToolTip.Tip>
                       <Grid>
                         <Path Width="12" Height="12" Data="{StaticResource Icons.OrderByName}" IsVisible="{Binding IsSortingRemoteBranchByName, Mode=OneWay}"/>
                         <Path Width="12" Height="12" Data="{StaticResource Icons.OrderByTime}" IsVisible="{Binding !IsSortingRemoteBranchByName, Mode=OneWay}"/>
                       </Grid>
                     </Button>
-                    <Button Grid.Column="3" Classes="icon_button" Width="14" Margin="8,0" Command="{Binding AddRemote}" ToolTip.Tip="{DynamicResource Text.Repository.Remotes.Add}">
+                    <Button Grid.Column="3" Classes="icon_button" Width="14" Margin="8,0" Command="{Binding AddRemote}">
+                      <ToolTip.Tip>
+                        <StackPanel Orientation="Vertical">
+                          <TextBlock Text="{DynamicResource Text.Repository.Remotes.Add}" FontWeight="Bold"/>
+                          <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.RemotesAdd}" Foreground="{DynamicResource Brush.FG2}"/>
+                        </StackPanel>
+                      </ToolTip.Tip>
                       <Path Width="12" Height="12" Data="{StaticResource Icons.Remote.Add}"/>
                     </Button>
                   </Grid>
@@ -420,16 +450,26 @@
                     <ToggleButton Grid.Column="2"
                                   Classes="line_path"
                                   Width="14"
-                                  IsChecked="{Binding ShowTagsAsTree, Mode=TwoWay}"
-                                  ToolTip.Tip="{DynamicResource Text.Repository.ShowTagsAsTree}">
+                                  IsChecked="{Binding ShowTagsAsTree, Mode=TwoWay}">
+                      <ToolTip.Tip>
+                        <StackPanel Orientation="Vertical">
+                          <TextBlock Text="{DynamicResource Text.Repository.ShowTagsAsTree}" FontWeight="Bold"/>
+                          <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.ShowTagsAsTree}" Foreground="{DynamicResource Brush.FG2}"/>
+                        </StackPanel>
+                      </ToolTip.Tip>
                       <Path Width="11" Height="11" Data="{DynamicResource Icons.Tree}"/>
                     </ToggleButton>
                     <Button Grid.Column="3"
                             Classes="icon_button"
                             Width="14"
                             Margin="8,0,0,0"
-                            Click="OnOpenSortTagMenu"
-                            ToolTip.Tip="{DynamicResource Text.Repository.Tags.Sort}">
+                            Click="OnOpenSortTagMenu">
+                      <ToolTip.Tip>
+                        <StackPanel Orientation="Vertical">
+                          <TextBlock Text="{DynamicResource Text.Repository.Tags.Sort}" FontWeight="Bold"/>
+                          <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.TagsSort}" Foreground="{DynamicResource Brush.FG2}"/>
+                        </StackPanel>
+                      </ToolTip.Tip>
                       <Grid>
                         <Path Width="12" Height="12" Data="{StaticResource Icons.OrderByName}" IsVisible="{Binding IsSortingTagsByName, Mode=OneWay}"/>
                         <Path Width="12" Height="12" Data="{StaticResource Icons.OrderByTime}" IsVisible="{Binding !IsSortingTagsByName, Mode=OneWay}"/>
@@ -439,8 +479,13 @@
                             Classes="icon_button"
                             Width="14"
                             Margin="8,0"
-                            Command="{Binding CreateNewTag}"
-                            ToolTip.Tip="{DynamicResource Text.Repository.Tags.Add}">
+                            Command="{Binding CreateNewTag}">
+                      <ToolTip.Tip>
+                        <StackPanel Orientation="Vertical">
+                          <TextBlock Text="{DynamicResource Text.Repository.Tags.Add}" FontWeight="Bold"/>
+                          <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.TagsAdd}" Foreground="{DynamicResource Brush.FG2}"/>
+                        </StackPanel>
+                      </ToolTip.Tip>
                       <Path Width="12" Height="12" Data="{StaticResource Icons.Tag.Add}"/>
                     </Button>
                   </Grid>
@@ -469,8 +514,13 @@
                                   Classes="line_path"
                                   Width="14"
                                   IsChecked="{Binding ShowSubmodulesAsTree, Mode=TwoWay}"
-                                  IsVisible="{Binding Submodules, Converter={x:Static c:ListConverters.IsNotNullOrEmpty}}"
-                                  ToolTip.Tip="{DynamicResource Text.Repository.ShowSubmodulesAsTree}">
+                                  IsVisible="{Binding Submodules, Converter={x:Static c:ListConverters.IsNotNullOrEmpty}}">
+                      <ToolTip.Tip>
+                        <StackPanel Orientation="Vertical">
+                          <TextBlock Text="{DynamicResource Text.Repository.ShowSubmodulesAsTree}" FontWeight="Bold"/>
+                          <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.ShowSubmodulesAsTree}" Foreground="{DynamicResource Brush.FG2}"/>
+                        </StackPanel>
+                      </ToolTip.Tip>
                       <Path Width="11" Height="11" Data="{DynamicResource Icons.Tree}"/>
                     </ToggleButton>
                     <Button Grid.Column="3"
@@ -478,16 +528,26 @@
                             Width="14"
                             Margin="8,0"
                             Command="{Binding UpdateSubmodules}"
-                            IsVisible="{Binding Submodules, Converter={x:Static c:ListConverters.IsNotNullOrEmpty}}"
-                            ToolTip.Tip="{DynamicResource Text.Repository.Submodules.Update}">
+                            IsVisible="{Binding Submodules, Converter={x:Static c:ListConverters.IsNotNullOrEmpty}}">
+                      <ToolTip.Tip>
+                        <StackPanel Orientation="Vertical">
+                          <TextBlock Text="{DynamicResource Text.Repository.Submodules.Update}" FontWeight="Bold"/>
+                          <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.SubmodulesUpdate}" Foreground="{DynamicResource Brush.FG2}"/>
+                        </StackPanel>
+                      </ToolTip.Tip>
                       <Path Width="12" Height="12" Data="{StaticResource Icons.Loading}"/>
                     </Button>
                     <Button Grid.Column="4"
                             Classes="icon_button"
                             Width="14"
                             Margin="0,0,8,0"
-                            Command="{Binding AddSubmodule}"
-                            ToolTip.Tip="{DynamicResource Text.Repository.Submodules.Add}">
+                            Command="{Binding AddSubmodule}">
+                      <ToolTip.Tip>
+                        <StackPanel Orientation="Vertical">
+                          <TextBlock Text="{DynamicResource Text.Repository.Submodules.Add}" FontWeight="Bold"/>
+                          <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.SubmodulesAdd}" Foreground="{DynamicResource Brush.FG2}"/>
+                        </StackPanel>
+                      </ToolTip.Tip>
                       <Path Width="12" Height="12" Data="{StaticResource Icons.Submodule.Add}"/>
                     </Button>
                   </Grid>
@@ -515,8 +575,13 @@
                             Width="14"
                             Margin="8,0"
                             Click="OnPruneWorktrees"
-                            IsVisible="{Binding Worktrees, Converter={x:Static c:ListConverters.IsNotNullOrEmpty}}"
-                            ToolTip.Tip="{DynamicResource Text.Repository.Worktrees.Prune}">
+                            IsVisible="{Binding Worktrees, Converter={x:Static c:ListConverters.IsNotNullOrEmpty}}">
+                      <ToolTip.Tip>
+                        <StackPanel Orientation="Vertical">
+                          <TextBlock Text="{DynamicResource Text.Repository.Worktrees.Prune}" FontWeight="Bold"/>
+                          <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.WorktreesPrune}" Foreground="{DynamicResource Brush.FG2}"/>
+                        </StackPanel>
+                      </ToolTip.Tip>
                       <Path Width="12" Height="12" Data="{StaticResource Icons.Loading}"/>
                     </Button>
                     <Button Grid.Column="3"
@@ -524,8 +589,13 @@
                             Width="14"
                             Margin="0,0,9,0"
                             Command="{Binding AddWorktree}"
-                            ToolTip.Tip="{DynamicResource Text.Repository.Worktrees.Add}"
                             ToolTip.Placement="Right">
+                      <ToolTip.Tip>
+                        <StackPanel Orientation="Vertical">
+                          <TextBlock Text="{DynamicResource Text.Repository.Worktrees.Add}" FontWeight="Bold"/>
+                          <TextBlock Margin="0,4,0,0" MaxWidth="320" TextWrapping="Wrap" Text="{DynamicResource Text.Toolbar.Tip.WorktreesAdd}" Foreground="{DynamicResource Brush.FG2}"/>
+                        </StackPanel>
+                      </ToolTip.Tip>
                       <Path Width="11" Height="11" Data="{StaticResource Icons.Worktree.Add}"/>
                     </Button>
                   </Grid>

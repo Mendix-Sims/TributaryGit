@@ -817,6 +817,23 @@
   <x:String x:Key="Text.Repository.BranchSort" xml:space="preserve">Sort</x:String>
   <x:String x:Key="Text.Repository.BranchSort.ByCommitterDate" xml:space="preserve">By Committer Date</x:String>
   <x:String x:Key="Text.Repository.BranchSort.ByName" xml:space="preserve">By Name</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.Dashboard" xml:space="preserve">The commit history and branches of this repository. Select a commit to see its changes; right-click it for actions such as checkout, reset, cherry-pick or revert.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.WorkingCopy" xml:space="preserve">Your uncommitted changes: stage files, write a message and commit. Mendix model changes are grouped by module. The badge shows how many files changed.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.Stashes" xml:space="preserve">Changes you put aside with Stash. Apply, pop or delete them here.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.Configure" xml:space="preserve">Settings for this repository only: Git user name and e-mail, commit message templates, issue tracker links, custom actions and AI.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.OpenWithExternalTools" xml:space="preserve">Opens this repository folder in File Explorer, a terminal or an installed editor (e.g. VS Code).</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.ViewLogs" xml:space="preserve">Every Git command TributaryGit ran for this repository, with its full output. Look here when an operation fails.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.Statistics" xml:space="preserve">Charts of the commits in this repository: per day, week and month, and per author.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.BranchSort" xml:space="preserve">Sort branches by name or by most recent commit.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.RemotesAdd" xml:space="preserve">Adds another remote repository to fetch from and push to.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.ShowTagsAsTree" xml:space="preserve">Shows tags grouped in folders (by &quot;/&quot; in their names) instead of a flat list.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.TagsSort" xml:space="preserve">Sort tags by name or by creation date.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.TagsAdd" xml:space="preserve">Creates a tag (for example a version number) on the current commit.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.ShowSubmodulesAsTree" xml:space="preserve">Shows submodules grouped in folders instead of a flat list.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.SubmodulesUpdate" xml:space="preserve">Updates the submodules to the commits recorded in this repository. Mendix apps normally have no submodules.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.SubmodulesAdd" xml:space="preserve">Adds another Git repository as a submodule in a folder of this one.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.WorktreesPrune" xml:space="preserve">Removes the records of worktrees whose folders no longer exist.</x:String>
+  <x:String x:Key="Text.Toolbar.Tip.WorktreesAdd" xml:space="preserve">Checks out another branch in a separate folder, so you can work on two branches at the same time.</x:String>
   <x:String x:Key="Text.Toolbar.Tip.Fetch" xml:space="preserve">Downloads new commits and branches from the remote (Team Server). Your files and current branch are not changed, so it is always safe.</x:String>
   <x:String x:Key="Text.Toolbar.Tip.Pull" xml:space="preserve">Fetches, then merges the remote changes into your current branch (like &quot;Update&quot; in Studio Pro). Close the app in Studio Pro first.</x:String>
   <x:String x:Key="Text.Toolbar.Tip.Push" xml:space="preserve">Uploads your commits to the remote (like &quot;Commit &amp; Push&quot; in Studio Pro). For Mendix apps it also adds and pushes the Studio Pro metadata the Portal needs.</x:String>
