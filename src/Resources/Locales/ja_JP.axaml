@@ -7,7 +7,6 @@
   <x:String x:Key="Text.About.Menu" xml:space="preserve">TributaryGit について</x:String>
   <x:String x:Key="Text.About.ReleaseDate" xml:space="preserve">リリース日: {0}</x:String>
   <x:String x:Key="Text.About.ReleaseNotes" xml:space="preserve">リリースノート</x:String>
-  <x:String x:Key="Text.About.SubTitle" xml:space="preserve">オープンソース &amp; フリーな Git GUI クライアント</x:String>
   <x:String x:Key="Text.AddToIgnore" xml:space="preserve">ファイルの変更を無視</x:String>
   <x:String x:Key="Text.AddToIgnore.Pattern" xml:space="preserve">パターン:</x:String>
   <x:String x:Key="Text.AddToIgnore.Storage" xml:space="preserve">登録先のファイル:</x:String>

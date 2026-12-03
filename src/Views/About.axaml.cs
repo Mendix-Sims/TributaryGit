@@ -51,11 +51,6 @@ namespace TributaryGit.Views
             e.Handled = true;
         }
 
-        private void OnVisitWebsite(object _, RoutedEventArgs e)
-        {
-            Native.OS.OpenBrowser("https://github.com/sourcegit-org/sourcegit"); // credit: TributaryGit is based on SourceGit
-            e.Handled = true;
-        }
 
         private void OnVisitSourceCode(object _, RoutedEventArgs e)
         {

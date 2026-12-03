@@ -5,7 +5,6 @@
 
   <x:String x:Key="Text.About" xml:space="preserve">Про програму</x:String>
   <x:String x:Key="Text.About.Menu" xml:space="preserve">Про TributaryGit</x:String>
-  <x:String x:Key="Text.About.SubTitle" xml:space="preserve">Безкоштовний Git GUI клієнт з відкритим кодом</x:String>
   <x:String x:Key="Text.AddWorktree" xml:space="preserve">Додати робоче дерево</x:String>
   <x:String x:Key="Text.AddWorktree.Location" xml:space="preserve">Розташування:</x:String>
   <x:String x:Key="Text.AddWorktree.Location.Placeholder" xml:space="preserve">Шлях для цього робочого дерева. Відносний шлях підтримується.</x:String>

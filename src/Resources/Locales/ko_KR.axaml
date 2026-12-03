@@ -7,7 +7,6 @@
   <x:String x:Key="Text.About.Menu" xml:space="preserve">TributaryGit 정보</x:String>
   <x:String x:Key="Text.About.ReleaseDate" xml:space="preserve">배포일: {0}</x:String>
   <x:String x:Key="Text.About.ReleaseNotes" xml:space="preserve">릴리스 노트</x:String>
-  <x:String x:Key="Text.About.SubTitle" xml:space="preserve">오픈소스 &amp; 무료 Git GUI 클라이언트</x:String>
   <x:String x:Key="Text.AddToIgnore" xml:space="preserve">무시할 파일 추가</x:String>
   <x:String x:Key="Text.AddToIgnore.Pattern" xml:space="preserve">패턴:</x:String>
   <x:String x:Key="Text.AddToIgnore.Storage" xml:space="preserve">저장 파일:</x:String>

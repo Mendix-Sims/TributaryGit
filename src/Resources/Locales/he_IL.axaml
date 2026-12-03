@@ -7,7 +7,6 @@
   <x:String x:Key="Text.About.Menu" xml:space="preserve">אודות TributaryGit</x:String>
   <x:String x:Key="Text.About.ReleaseDate" xml:space="preserve">תאריך שחרור: {0}</x:String>
   <x:String x:Key="Text.About.ReleaseNotes" xml:space="preserve">הערות שחרור</x:String>
-  <x:String x:Key="Text.About.SubTitle" xml:space="preserve">לקוח Git גרפי, חופשי ובקוד פתוח</x:String>
   <x:String x:Key="Text.AddToIgnore" xml:space="preserve">הוסף קבצים ל־Ignore</x:String>
   <x:String x:Key="Text.AddToIgnore.Pattern" xml:space="preserve">תבנית:</x:String>
   <x:String x:Key="Text.AddToIgnore.Storage" xml:space="preserve">קובץ אחסון:</x:String>

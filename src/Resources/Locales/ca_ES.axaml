@@ -7,7 +7,6 @@
   <x:String x:Key="Text.About.Menu" xml:space="preserve">Quant a TributaryGit</x:String>
   <x:String x:Key="Text.About.ReleaseDate" xml:space="preserve">Data de llançament: {0}</x:String>
   <x:String x:Key="Text.About.ReleaseNotes" xml:space="preserve">Notes de la versió</x:String>
-  <x:String x:Key="Text.About.SubTitle" xml:space="preserve">Client Git gràfic de codi obert i gratuït</x:String>
   <x:String x:Key="Text.AddToIgnore" xml:space="preserve">Afegeix fitxers a la llista d'ignorats</x:String>
   <x:String x:Key="Text.AddToIgnore.Pattern" xml:space="preserve">Patró:</x:String>
   <x:String x:Key="Text.AddToIgnore.Storage" xml:space="preserve">Fitxer:</x:String>

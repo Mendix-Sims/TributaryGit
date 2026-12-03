@@ -7,7 +7,6 @@
   <x:String x:Key="Text.About.Menu" xml:space="preserve">Tentang TributaryGit</x:String>
   <x:String x:Key="Text.About.ReleaseDate" xml:space="preserve">Tanggal Rilis: {0}</x:String>
   <x:String x:Key="Text.About.ReleaseNotes" xml:space="preserve">Catatan Rilis</x:String>
-  <x:String x:Key="Text.About.SubTitle" xml:space="preserve">Klien Git GUI Opensource &amp; Gratis</x:String>
   <x:String x:Key="Text.AddToIgnore" xml:space="preserve">Tambahkan Berkas ke Abaikan</x:String>
   <x:String x:Key="Text.AddToIgnore.Pattern" xml:space="preserve">Pola:</x:String>
   <x:String x:Key="Text.AddToIgnore.Storage" xml:space="preserve">Berkas Penyimpanan:</x:String>

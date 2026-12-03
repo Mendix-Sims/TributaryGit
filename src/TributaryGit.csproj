@@ -12,7 +12,7 @@
     <Product>TributaryGit</Product>
     <Description>OpenSource GIT client</Description>
     <Company>TributaryGit</Company>
-    <Copyright>Copyright © $([System.DateTime]::Now.Year) TributaryGit. Based on SourceGit © sourcegit-org (MIT).</Copyright>
+    <Copyright>Copyright © $([System.DateTime]::Now.Year) TributaryGit.</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/Mendix-Sims/TributaryGit</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Mendix-Sims/TributaryGit.git</RepositoryUrl>

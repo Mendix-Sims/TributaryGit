@@ -7,7 +7,6 @@
   <x:String x:Key="Text.About.Menu" xml:space="preserve">À propos de TributaryGit</x:String>
   <x:String x:Key="Text.About.ReleaseDate" xml:space="preserve">Date de publication : {0}</x:String>
   <x:String x:Key="Text.About.ReleaseNotes" xml:space="preserve">Notes de Version</x:String>
-  <x:String x:Key="Text.About.SubTitle" xml:space="preserve">Client Git Open Source et Gratuit</x:String>
   <x:String x:Key="Text.AddToIgnore" xml:space="preserve">Ajouter le(s) Fichier(s) à Ignorer</x:String>
   <x:String x:Key="Text.AddToIgnore.Pattern" xml:space="preserve">Modèle :</x:String>
   <x:String x:Key="Text.AddToIgnore.Storage" xml:space="preserve">Fichier de Stockage :</x:String>

@@ -7,7 +7,6 @@
   <x:String x:Key="Text.About.Menu" xml:space="preserve">Σχετικά με το TributaryGit</x:String>
   <x:String x:Key="Text.About.ReleaseDate" xml:space="preserve">Ημερομηνία έκδοσης: {0}</x:String>
   <x:String x:Key="Text.About.ReleaseNotes" xml:space="preserve">Σημειώσεις έκδοσης</x:String>
-  <x:String x:Key="Text.About.SubTitle" xml:space="preserve">Ελεύθερο &amp; ανοιχτού κώδικα γραφικό περιβάλλον για το Git</x:String>
   <x:String x:Key="Text.AddToIgnore" xml:space="preserve">Προσθήκη αρχείου(-ων) στα αγνοούμενα</x:String>
   <x:String x:Key="Text.AddToIgnore.Pattern" xml:space="preserve">Μοτίβο:</x:String>
   <x:String x:Key="Text.AddToIgnore.Storage" xml:space="preserve">Αρχείο αποθήκευσης:</x:String>
