@@ -1156,7 +1156,9 @@ namespace TributaryGit.ViewModels
 
             if (change == null)
                 DetailContext = null;
-            else if (change.IsConflicted || IsModelDocumentChangedOnBothSides(change.Path))
+            // Only open conflicts (git's, and the documents Studio Pro marks as conflicted - those are listed as
+            // conflicted too) open the conflict view. A staged, already merged document shows its normal diff.
+            else if (change.IsConflicted)
                 DetailContext = new Conflict(_repo, this, change);
             else
                 DetailContext = new DiffContext(_repo.FullPath, new Models.DiffOption(change, isUnstaged), _detailContext as DiffContext);
