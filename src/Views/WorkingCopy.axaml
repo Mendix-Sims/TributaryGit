@@ -87,7 +87,7 @@
       <Grid Grid.Row="1" RowDefinitions="32,Auto,*">
         <!-- Unstaged Toolbar -->
         <Border Grid.Row="0" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Brush.Border0}">
-          <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto,Auto,Auto">
+          <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto">
             <Path Grid.Column="0" Margin="8,0,0,0" Width="14" Height="14" Fill="{DynamicResource Brush.FG2}" Data="{StaticResource Icons.Changes}"/>
             <TextBlock Grid.Column="1" Foreground="{DynamicResource Brush.FG1}" FontWeight="SemiBold" Margin="4,0,0,0" VerticalAlignment="Center">
               <Run Text="{DynamicResource Text.WorkingCopy.Unstaged}"/>
@@ -144,6 +144,17 @@
               </ToolTip.Tip>
             </Button>
             <Button Grid.Column="8"
+                    Classes="flat"
+                    Height="22"
+                    Padding="8,0"
+                    Margin="0,0,4,0"
+                    VerticalAlignment="Center"
+                    IsVisible="{Binding HasUnsolvedConflicts}"
+                    Click="OnStageAllExceptConflictsClicked"
+                    ToolTip.Tip="Stage every file without conflicts; conflicted files stay unstaged to be resolved">
+              <TextBlock Text="Stage clean" VerticalAlignment="Center"/>
+            </Button>
+            <Button Grid.Column="9"
                     Classes="icon_button"
                     Width="26" Height="14"
                     Padding="0"

@@ -219,6 +219,13 @@ namespace TributaryGit.Views
             e.Handled = true;
         }
 
+        private async void OnStageAllExceptConflictsClicked(object _, RoutedEventArgs e)
+        {
+            if (DataContext is ViewModels.WorkingCopy vm)
+                await vm.StageAllExceptConflictsAsync();
+            e.Handled = true;
+        }
+
         private async void OnStageAllButtonClicked(object sender, RoutedEventArgs e)
         {
             if (DataContext is ViewModels.WorkingCopy vm && sender is Button { IsEffectivelyVisible: true })

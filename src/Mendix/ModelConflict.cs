@@ -718,7 +718,7 @@ namespace TributaryGit.Mendix
         {
             List<Guid> Items(BsonDocument root)
             {
-                if (FindById(root, c.ElementId)?[c.ArrayKey] is List<object> list)
+                if (ListHolder(FindById(root, c.ElementId), c.ArrayKey)?[c.ArrayKey] is List<object> list)
                     return list.OfType<BsonDocument>().Select(d => d["$ID"] is Guid g ? g : Guid.Empty).ToList();
                 return new List<Guid>();
             }
@@ -748,6 +748,24 @@ namespace TributaryGit.Mendix
                 TheirsChanged = true,
                 Verdict = ModelMergeVerdict.Conflict,
             };
+        }
+
+        /// <summary>
+        ///     The document that holds the list: the element itself, or one of its parts held under a property name
+        ///     ("Data grid › Control bar › New buttons"). Lists inside nested elements belong to those elements.
+        /// </summary>
+        private static BsonDocument ListHolder(BsonDocument element, string arrayKey)
+        {
+            if (element == null)
+                return null;
+            if (element[arrayKey] is List<object>)
+                return element;
+            foreach (var kv in element.Elements)
+            {
+                if (kv.Value is BsonDocument part && ListHolder(part, arrayKey) is { } holder)
+                    return holder;
+            }
+            return null;
         }
 
         private static BsonDocument FindById(BsonDocument doc, Guid id)

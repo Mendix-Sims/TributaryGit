@@ -573,7 +573,32 @@ namespace TributaryGit.Mendix
                 label = widgetType.GetString("WidgetName");
             if (string.IsNullOrEmpty(label))
                 label = s_typeAliases.TryGetValue(type, out var alias) ? alias : Capitalize(MendixProject.FriendlyType(type));
-            return string.IsNullOrEmpty(name) ? label : $"{label} '{name}'";
+            var result = string.IsNullOrEmpty(name) ? label : $"{label} '{name}'";
+
+            // Buttons: also the caption Studio Pro shows ("Grid action button 'actionButton15' "New"").
+            if (type.EndsWith("Button", StringComparison.Ordinal) && ButtonCaption(doc) is { Length: > 0 } text)
+                result += $" \"{text}\"";
+            return result;
+        }
+
+        /// <summary>A button's caption: CaptionTemplate › Template (or Caption) › Items, English first, else the first language.</summary>
+        private static string ButtonCaption(BsonDocument button)
+        {
+            var text = (button["CaptionTemplate"] as BsonDocument)?["Template"] as BsonDocument ?? button["Caption"] as BsonDocument;
+            if (text?["Items"] is not List<object> items)
+                return null;
+
+            string first = null;
+            foreach (var t in items.OfType<BsonDocument>())
+            {
+                var value = t.GetString("Text");
+                if (string.IsNullOrEmpty(value))
+                    continue;
+                if (t.GetString("LanguageCode") == "en_US")
+                    return value.Replace("\r", "").Replace("\n", " ");
+                first ??= value;
+            }
+            return first?.Replace("\r", "").Replace("\n", " ");
         }
 
         // What a microflow action works on: the entity / microflow / page it targets, and its variables.

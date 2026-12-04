@@ -151,6 +151,39 @@ namespace TributaryGit.Tests
         }
 
         [Fact]
+        public void ListOrderConflict_InAPartOfTheElement_ShowsTheList()
+        {
+            // Data grid › Control bar › New buttons: the list sits in a part of the grid, not on the grid itself.
+            var gridId = Guid.NewGuid();
+            var (n, v, m) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+            byte[] Doc(params (Guid Id, string Caption)[] buttons) =>
+                Bson.Element("Forms$Page", PageId, "P").Arr("Widgets",
+                    Bson.Element("Forms$DataGrid", gridId, "grid4").Doc("ControlBar",
+                        new Bson().Id("$ID", Guid.NewGuid()).Str("$Type", "Forms$GridControlBar")
+                            .Arr("NewButtons", buttons.Select(b => Bson.Element("Forms$GridActionButton", b.Id, b.Caption)).ToArray()))).ToBytes();
+
+            var b = Doc((n, "New"), (m, "Manage"), (v, "View"));
+            var mine = Doc((n, "New"), (v, "View"), (m, "Manage"), (Guid.NewGuid(), "History"));
+            var theirs = Doc((n, "New"), (v, "View"), (m, "Manage"), (Guid.NewGuid(), "History"));
+
+            var c = ModelConflict.Compute(BsonDocument.Parse(b), BsonDocument.Parse(mine), BsonDocument.Parse(theirs), "Page", "Local branch", "Server", b, mine, theirs);
+            var group = Assert.Single(c.Groups);
+            Assert.Equal(gridId, group.Target.Id);
+            var list = Assert.Single(group.Target.AllProperties, p => p.Property == "New buttons");
+            Assert.Contains("1. Grid action button 'New'", list.Original);
+            Assert.Contains("3. Grid action button 'View'", list.Mine);
+            Assert.Contains("+. Grid action button 'History'", list.Theirs);
+
+            // Buttons also show their caption (English first).
+            static Bson Caption(string en, string nl) => new Bson().Id("$ID", Guid.NewGuid()).Str("$Type", "Forms$ClientTemplate").Doc("Template",
+                new Bson().Id("$ID", Guid.NewGuid()).Str("$Type", "Texts$Text").Arr("Items",
+                    new Bson().Id("$ID", Guid.NewGuid()).Str("$Type", "Texts$Translation").Str("LanguageCode", "nl_NL").Str("Text", nl),
+                    new Bson().Id("$ID", Guid.NewGuid()).Str("$Type", "Texts$Translation").Str("LanguageCode", "en_US").Str("Text", en)));
+            var button = BsonDocument.Parse(Bson.Element("Forms$ActionButton", Guid.NewGuid(), "actionButton15").Doc("CaptionTemplate", Caption("New", "Nieuw")).ToBytes());
+            Assert.Contains("Button 'actionButton15' \"New\"", StructuredDiff.ElementLabels(button).Values);
+        }
+
+        [Fact]
         public void AnElementChoice_DecidesItsOwnPropertiesButNestedElementsStillMerge()
         {
             // Container with a nested button: Local changes the container class and the button caption; Server changes

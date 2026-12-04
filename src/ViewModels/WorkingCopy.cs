@@ -408,6 +408,9 @@ namespace TributaryGit.ViewModels
             UpdateDetail();
         }
 
+        /// <summary>Stages every visible unstaged change except the conflicted ones (they stay to be resolved).</summary>
+        public Task StageAllExceptConflictsAsync() => StageChangesAsync(_visibleUnstaged.Where(c => !c.IsConflicted).ToList(), null);
+
         public async Task StageChangesAsync(List<Models.Change> changes, Models.Change next)
         {
             var canStaged = await GetCanStageChangesAsync(changes);
