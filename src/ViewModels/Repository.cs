@@ -897,7 +897,102 @@ namespace TributaryGit.ViewModels
 
         public IDisposable LockWatcher()
         {
-            return _watcher?.Lock();
+            var inner = _watcher?.Lock();
+            if (!IsMendix)
+                return inner;
+
+            // Every git action that changes files runs inside LockWatcher: remember the app's state at the start,
+            // so that Studio Pro can be told to pick up the changes at the end.
+            if (Interlocked.Increment(ref _mendixLockDepth) == 1)
+                _mendixStampAtLock = MendixWorkingTreeStamp();
+            return new MendixSyncScope(this, inner);
+        }
+
+        private sealed class MendixSyncScope(Repository repo, IDisposable inner) : IDisposable
+        {
+            private int _disposed;
+
+            public void Dispose()
+            {
+                if (Interlocked.Exchange(ref _disposed, 1) != 0)
+                    return;
+                inner?.Dispose();
+                if (Interlocked.Decrement(ref repo._mendixLockDepth) == 0)
+                    repo.OnMendixGitActionFinished();
+            }
+        }
+
+        /// <summary>
+        ///     Changes when git changes the app on disk: the .mpr (its unit index changes with every model change)
+        ///     plus HEAD (checkouts and merges also bring widgets, Java actions, theme files…).
+        /// </summary>
+        private string MendixWorkingTreeStamp()
+        {
+            try
+            {
+                var mx = _mendix;
+                if (mx == null)
+                    return string.Empty;
+                var info = new FileInfo(mx.MprFullPath);
+                var mpr = info.Exists ? $"{info.Length}:{info.LastWriteTimeUtc.Ticks}" : "-";
+                var head = Path.Combine(GitDir, "HEAD");
+                var headText = File.Exists(head) ? File.ReadAllText(head).Trim() : string.Empty;
+                if (headText.StartsWith("ref: ", StringComparison.Ordinal))
+                {
+                    var refFile = Path.Combine(_gitCommonDir ?? GitDir, headText.Substring(5).Trim());
+                    if (File.Exists(refFile))
+                        headText += "@" + File.ReadAllText(refFile).Trim();
+                }
+                return $"{mpr}|{headText}";
+            }
+            catch
+            {
+                return string.Empty;
+            }
+        }
+
+        private bool IsGitOperationInProgress()
+        {
+            foreach (var name in new[] { "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply" })
+            {
+                var path = Path.Combine(GitDir, name);
+                if (File.Exists(path) || Directory.Exists(path))
+                    return true;
+            }
+            return false;
+        }
+
+        private void OnMendixGitActionFinished()
+        {
+            if (_mendix == null || !Preferences.Instance.MendixSyncStudioPro || _mendixSyncPaused)
+                return;
+
+            var stamp = MendixWorkingTreeStamp();
+            if (stamp != _mendixStampAtLock)
+                _mendixSyncPending = true;
+
+            // Mid-merge/rebase the app is half-done: sync once the action is finished (committed, continued or aborted).
+            if (!_mendixSyncPending || IsGitOperationInProgress())
+                return;
+
+            _mendixSyncPending = false;
+            var mpr = _mendix.MprFullPath;
+            var branch = _currentBranch?.Name;
+            Task.Run(async () =>
+            {
+                var result = await TributaryGit.Mendix.StudioProBridge.SyncAppDirectoryAsync(mpr, branch).ConfigureAwait(false);
+                if (result == "FAILED")
+                {
+                    // Don't keep producing Studio Pro error windows: stop until this tab is opened again.
+                    _mendixSyncPaused = true;
+                    Dispatcher.UIThread.Post(() => Models.Notification.Send(FullPath,
+                        "Studio Pro's Synchronize App Directory failed (see its error window), so TributaryGit stopped refreshing Studio Pro for this app. " +
+                        "Usually fixed by closing the app in Studio Pro and opening it again. Automatic refresh resumes when you reopen this tab.", true));
+                }
+                else if (result.StartsWith("ERROR:", StringComparison.Ordinal) || result == "BUSY")
+                    Dispatcher.UIThread.Post(() => Models.Notification.Send(FullPath,
+                        "Studio Pro could not be refreshed automatically (it may be busy). Use App › Synchronize App Directory in Studio Pro.", false));
+            });
         }
 
         public void RefreshAfterCreateBranch(Models.Branch created, bool checkout)
@@ -2139,6 +2234,10 @@ namespace TributaryGit.ViewModels
         private readonly string _gitCommonDir = null;
         private Models.RepositorySettings _settings = null;
         private Mendix.MendixProject _mendix = null;
+        private int _mendixLockDepth = 0;
+        private string _mendixStampAtLock = string.Empty;
+        private bool _mendixSyncPending = false;
+        private bool _mendixSyncPaused = false;
         private Models.RepositoryUIStates _uiStates = null;
         private Models.FilterMode _historyFilterMode = Models.FilterMode.None;
         private bool _hasAllowedSignersFile = false;

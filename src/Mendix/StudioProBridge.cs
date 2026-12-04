@@ -644,5 +644,131 @@ namespace TributaryGit.Mendix
               "ERROR: $($_.Exception.Message)"
             }
             """;
+
+        /// <summary>
+        ///     Runs App › Synchronize App Directory in the Studio Pro window that has <paramref name="mprFullPath"/> open,
+        ///     so it picks up what a git action changed on disk. Does nothing when Studio Pro doesn't have the app open.
+        ///     Doesn't bring Studio Pro to the front.
+        /// </summary>
+        /// <returns>OK | NOTOPEN | BUSY | FAILED (Studio Pro showed an error) | ERROR: message</returns>
+        public static async Task<string> SyncAppDirectoryAsync(string mprFullPath, string branch)
+        {
+            if (!IsSupported)
+                return "NOTOPEN";
+
+            var mpr = Path.GetFullPath(mprFullPath);
+            if (!File.Exists(mpr))
+                return "NOTOPEN";
+            if (string.IsNullOrEmpty(branch) || !BranchRegex().IsMatch(branch))
+                branch = string.Empty;
+            var appName = Path.GetFileNameWithoutExtension(mpr);
+            if (appName.IndexOfAny(['\'', '"', '`', '$']) >= 0)
+                appName = string.Empty;
+
+            var script = Path.Combine(Path.GetTempPath(), $"tributarygit-studiopro-sync-{Guid.NewGuid():N}.ps1");
+            try
+            {
+                await File.WriteAllTextAsync(script, SyncScript, new System.Text.UTF8Encoding(true)).ConfigureAwait(false);
+                var psi = new ProcessStartInfo
+                {
+                    FileName = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"),
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    WorkingDirectory = Path.GetTempPath(),
+                };
+                foreach (var arg in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-Mpr", mpr, "-App", Arg(appName), "-Branch", Arg(branch) })
+                    psi.ArgumentList.Add(arg);
+
+                using var proc = Process.Start(psi)!;
+                var stdout = proc.StandardOutput.ReadToEndAsync();
+                _ = proc.StandardError.ReadToEndAsync();
+                var exited = proc.WaitForExitAsync();
+                if (await Task.WhenAny(exited, Task.Delay(TimeSpan.FromSeconds(90))).ConfigureAwait(false) != exited)
+                {
+                    try
+                    { proc.Kill(true); }
+                    catch { /* ignore */ }
+                    return "BUSY";
+                }
+
+                var result = ((await stdout.ConfigureAwait(false)) ?? string.Empty).Trim();
+                return result.Length == 0 ? "ERROR: no output" : result[(result.LastIndexOf('\n') + 1)..].Trim();
+            }
+            catch (Exception e)
+            {
+                return $"ERROR: {e.Message}";
+            }
+            finally
+            {
+                try
+                { File.Delete(script); }
+                catch { /* best effort */ }
+            }
+        }
+
+        private const string SyncScript = """
+            param([string]$Mpr, [string]$App, [string]$Branch)
+            $ErrorActionPreference = 'Stop'
+            try {
+              Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+              $AE = [System.Windows.Automation.AutomationElement]
+              $TS = [System.Windows.Automation.TreeScope]
+              $CT = [System.Windows.Automation.ControlType]
+              $menuCond = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::MenuItem)
+              $mprNorm = $Mpr.Replace('/', '\').ToLowerInvariant()
+
+              # The Studio Pro that has this .mpr open: by command line, else by window title ("App (Branch, ...)" /
+              # "App (Merging ('Branch'), ...)"), and only when exactly one window matches.
+              $id = 0
+              foreach ($p in @(Get-CimInstance Win32_Process -Filter "Name='studiopro.exe'")) {
+                if ($p.CommandLine -and $p.CommandLine.Replace('/', '\').ToLowerInvariant().Contains($mprNorm)) { $id = [int]$p.ProcessId; break }
+              }
+              if ($id -eq 0 -and $App -ne '~' -and $Branch -ne '~') {
+                $hits = @(Get-Process studiopro -ErrorAction SilentlyContinue | Where-Object {
+                  $t = $_.MainWindowTitle
+                  $t -and $t.StartsWith("$App (") -and ($t.Contains("'$Branch'") -or $t.Contains("($Branch,"))
+                })
+                if ($hits.Count -eq 1) { $id = [int]$hits[0].Id }
+              }
+              if ($id -eq 0) { 'NOTOPEN'; exit 0 }
+
+              $winCond = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::Window)
+              function Get-Dialogs($w) { return @($w.FindAll($TS::Children, $winCond) | ForEach-Object { $_.Current.Name }) }
+
+              # Studio Pro may be busy for a moment (saving, a dialog open): try a few times.
+              for ($attempt = 0; $attempt -lt 5; $attempt++) {
+                if ($attempt -gt 0) { Start-Sleep -Seconds 3 }
+                $p = Get-Process -Id $id -ErrorAction SilentlyContinue
+                if (-not $p -or $p.MainWindowHandle -eq 0) { 'NOTOPEN'; exit 0 }
+                $w = $AE::FromHandle($p.MainWindowHandle)
+                # Never start a sync on top of an open dialog (an error, a merge, a progress window...).
+                if ((Get-Dialogs $w).Count -gt 0) { continue }
+                $bar = $w.FindFirst($TS::Children, (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::Menu)))
+                if (-not $bar) { continue }
+                $appMenu = $bar.FindFirst($TS::Children, (New-Object System.Windows.Automation.AndCondition($menuCond, (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, 'App')))))
+                if (-not $appMenu -or -not $appMenu.Current.IsEnabled) { continue }
+                $ec = $appMenu.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern)
+                $ec.Expand(); Start-Sleep -Milliseconds 250
+                $item = $appMenu.FindAll($TS::Descendants, $menuCond) | Where-Object { $_.Current.Name -eq 'Synchronize App Directory' } | Select-Object -First 1
+                if (-not $item -or -not $item.Current.IsEnabled) { try { $ec.Collapse() } catch {}; continue }
+                $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+
+                # Wait for the sync to finish; Studio Pro reports a failed sync with an "Oops!" window.
+                $quiet = 0
+                for ($k = 0; $k -lt 300 -and $quiet -lt 8; $k++) {
+                  Start-Sleep -Milliseconds 250
+                  $names = Get-Dialogs $w
+                  if ($names -contains 'Oops!' -or $names -contains 'Crash Report') { 'FAILED'; exit 0 }
+                  if ($names.Count -eq 0) { $quiet++ } else { $quiet = 0 }
+                }
+                'OK'; exit 0
+              }
+              'BUSY'
+            } catch {
+              "ERROR: $($_.Exception.Message)"
+            }
+            """;
     }
 }

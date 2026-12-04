@@ -67,6 +67,7 @@ namespace TributaryGit.Tests
             source.Git("branch -q --set-upstream-to=origin/main local-work");
             var localHead = source.Git("rev-parse HEAD");
             source.Git("checkout -q main");
+            source.Git("config mendix.sprintr-project-id fed6711f-9018-4656-beca-124ffdc3713e");
 
             var root = Path.Combine(Path.GetTempPath(), $"tg-bf-{Guid.NewGuid():N}");
             try
@@ -76,6 +77,7 @@ namespace TributaryGit.Tests
                 Assert.True(await BranchFolder.CreateAsync(source.Path, mainFolder, "origin", "main", "refs/remotes/origin/main", null, null, false, null));
                 AssertRealRepo(mainFolder, "main", "origin/main", server.Path);
                 Assert.Equal("main", File.ReadAllText(Path.Combine(mainFolder, "a.txt")));
+                Assert.Equal("fed6711f-9018-4656-beca-124ffdc3713e", Git(mainFolder, "config mendix.sprintr-project-id")); // else Studio Pro shows "private server"
 
                 // Local-only commits come along.
                 var localFolder = Path.Combine(root, "App-local-work");

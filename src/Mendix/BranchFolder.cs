@@ -100,6 +100,12 @@ namespace TributaryGit.Mendix
             if (!ok)
                 return false;
 
+            // Studio Pro reads the Team Server app id from git config; without it the app shows as "private server"
+            // (no Portal link, no Team Server features).
+            var projectId = await ProjectIdAsync(source).ConfigureAwait(false);
+            if (projectId != null)
+                await Run(target, $"config {ProjectIdKey} {projectId}", log);
+
             var refspecs = $"+refs/remotes/{remote}/*:refs/remotes/{remote}/* +refs/tags/*:refs/tags/* +refs/notes/*:refs/notes/*";
             if (!string.IsNullOrEmpty(localBranch))
                 refspecs += $" {$"+refs/heads/{localBranch}:{TempRef}".Quoted()}";
@@ -137,6 +143,19 @@ namespace TributaryGit.Mendix
         private const string TempRef = "refs/tributarygit/branch-folder";
         private const string CloneRemote = "tributarygit-source";
         private const string UnbornRef = "refs/heads/tributarygit-unborn";
+
+        public const string ProjectIdKey = "mendix.sprintr-project-id";
+
+        /// <summary>The source's Team Server app id (git config, else the App ID in the .mpr); null if none is a GUID.</summary>
+        public static async Task<string> ProjectIdAsync(string repo)
+        {
+            var fromConfig = (await new Git(repo, $"config --get {ProjectIdKey}", null) { RaiseError = false }.OutputAsync().ConfigureAwait(false))?.Trim();
+            if (Guid.TryParse(fromConfig, out var id))
+                return id.ToString("D");
+
+            var fromModel = MendixProject.Detect(repo)?.AppId;
+            return Guid.TryParse(fromModel, out id) ? id.ToString("D") : null;
+        }
 
         private static Task<bool> Run(string repo, string args, Models.ICommandLog log) => new Git(repo, args, log).ExecAsync();
 

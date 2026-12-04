@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
@@ -185,6 +185,13 @@ namespace TributaryGit.ViewModels
         {
             get => _useGitHubStyleAvatar;
             set => SetProperty(ref _useGitHubStyleAvatar, value);
+        }
+
+        /// <summary>Mendix: after a git action changes the app, run Studio Pro's App › Synchronize App Directory.</summary>
+        public bool MendixSyncStudioPro
+        {
+            get => _mendixSyncStudioPro;
+            set => SetProperty(ref _mendixSyncStudioPro, value);
         }
 
         public bool Check4UpdatesOnStartup
@@ -819,6 +826,7 @@ namespace TributaryGit.ViewModels
         private bool _useGitHubStyleAvatar = true;
         private bool _useCompactBranchNamesInGraph = true;
 
+        private bool _mendixSyncStudioPro = true;
         private bool _check4UpdatesOnStartup = true;
         private bool _checkRepositoryStatusOnWelcome = true;
         private double _lastCheckUpdateTime = 0;
