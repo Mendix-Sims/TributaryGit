@@ -562,7 +562,9 @@ namespace TributaryGit.Mendix
                 var friendly = MendixProject.FriendlyType(action.GetString("$Type"));
                 if (friendly.EndsWith(" action", StringComparison.Ordinal))
                     friendly = friendly[..^7];
-                return string.IsNullOrEmpty(caption) ? Capitalize(friendly) : $"{Capitalize(friendly)} '{caption}'";
+                var activity = string.IsNullOrEmpty(caption) ? Capitalize(friendly) : $"{Capitalize(friendly)} '{caption}'";
+                var detail = ActionDetail(action);
+                return string.IsNullOrEmpty(detail) ? activity : $"{activity} ({detail})";
             }
 
             // Pluggable widgets carry their own display name ("Combo box", "Data grid 2").
@@ -572,6 +574,47 @@ namespace TributaryGit.Mendix
             if (string.IsNullOrEmpty(label))
                 label = s_typeAliases.TryGetValue(type, out var alias) ? alias : Capitalize(MendixProject.FriendlyType(type));
             return string.IsNullOrEmpty(name) ? label : $"{label} '{name}'";
+        }
+
+        // What a microflow action works on: the entity / microflow / page it targets, and its variables.
+        private static readonly string[] s_targetKeys = ["Entity", "Microflow", "JavaAction", "Form", "Page", "Nanoflow"];
+        private static readonly string[] s_inputVariableKeys = ["ChangeVariableName", "CommitVariableName", "DeleteVariableName", "RollbackVariableName", "InputListVariableName", "ListVariableName", "ObjectVariableName"];
+        private static readonly string[] s_outputVariableKeys = ["VariableName", "OutputVariableName", "ResultVariableName"];
+
+        /// <summary>"AdminMasterData.History → $NewHistory", "$SpoolBOMLineItemList", "MyModule.SUB_Do → $Result".</summary>
+        private static string ActionDetail(BsonDocument action)
+        {
+            string First(BsonDocument d, string[] keys, int depth)
+            {
+                foreach (var k in keys)
+                {
+                    if (d[k] is string s && !string.IsNullOrEmpty(s))
+                        return s;
+                }
+                if (depth == 0)
+                    return null;
+                // One level down: Retrieve › RetrieveSource › Entity, Microflow call › MicroflowCall › Microflow, Show page › PageSettings › Form.
+                foreach (var kv in d.Elements)
+                {
+                    if (kv.Value is BsonDocument child && First(child, keys, depth - 1) is { } found)
+                        return found;
+                }
+                return null;
+            }
+
+            var target = First(action, s_targetKeys, 1);
+            var input = First(action, s_inputVariableKeys, 0);
+            var output = First(action, s_outputVariableKeys, 0);
+
+            var parts = new List<string>();
+            if (!string.IsNullOrEmpty(target))
+                parts.Add(target);
+            if (!string.IsNullOrEmpty(input))
+                parts.Add("$" + input);
+            var head = string.Join(" ", parts);
+            if (!string.IsNullOrEmpty(output))
+                return string.IsNullOrEmpty(head) ? "→ $" + output : $"{head} → ${output}";
+            return head;
         }
 
         private static string Humanize(string key)
