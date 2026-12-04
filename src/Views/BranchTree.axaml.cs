@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 
@@ -829,12 +829,12 @@ namespace TributaryGit.Views
                 if (hasNoWorktree)
                 {
                     var checkoutAsWorktree = new MenuItem();
-                    checkoutAsWorktree.Header = App.Text("BranchCM.CheckoutAsWorktree", branch.Name);
+                    checkoutAsWorktree.Header = repo.IsMendix ? $"Check out {branch.Name} in new folder (Studio Pro)..." : App.Text("BranchCM.CheckoutAsWorktree", branch.Name);
                     checkoutAsWorktree.Icon = this.CreateMenuIcon("Icons.Worktree.Add");
                     checkoutAsWorktree.Click += (_, e) =>
                     {
                         if (repo.CanCreatePopup())
-                            repo.ShowPopup(new ViewModels.CheckoutAsWorktree(repo, branch));
+                            repo.ShowPopup(repo.IsMendix ? new ViewModels.CheckoutInNewFolder(repo, branch) : new ViewModels.CheckoutAsWorktree(repo, branch));
 
                         e.Handled = true;
                     };
@@ -1118,7 +1118,7 @@ namespace TributaryGit.Views
             var copy = new MenuItem();
             copy.Header = App.Text("BranchCM.CopyName");
             copy.Icon = this.CreateMenuIcon("Icons.Copy");
-            copy.Tag = OperatingSystem.IsMacOS() ? "⌘+C" : "Ctrl+C";
+            copy.Tag = OperatingSystem.IsMacOS() ? "âŒ˜+C" : "Ctrl+C";
             copy.Click += async (_, e) =>
             {
                 await this.CopyTextAsync(branch.Name);
@@ -1253,12 +1253,12 @@ namespace TributaryGit.Views
             menu.Items.Add(checkout);
 
             var checkoutAsWorktree = new MenuItem();
-            checkoutAsWorktree.Header = App.Text("BranchCM.CheckoutAsWorktree", name);
+            checkoutAsWorktree.Header = repo.IsMendix ? $"Check out {name} in new folder (Studio Pro)..." : App.Text("BranchCM.CheckoutAsWorktree", name);
             checkoutAsWorktree.Icon = this.CreateMenuIcon("Icons.Worktree.Add");
             checkoutAsWorktree.Click += (_, e) =>
             {
                 if (repo.CanCreatePopup())
-                    repo.ShowPopup(new ViewModels.CheckoutRemoteBranchAsWorktree(repo, branch));
+                    repo.ShowPopup(repo.IsMendix ? new ViewModels.CheckoutInNewFolder(repo, branch) : new ViewModels.CheckoutRemoteBranchAsWorktree(repo, branch));
 
                 e.Handled = true;
             };
@@ -1415,7 +1415,7 @@ namespace TributaryGit.Views
             var copy = new MenuItem();
             copy.Header = App.Text("BranchCM.CopyName");
             copy.Icon = this.CreateMenuIcon("Icons.Copy");
-            copy.Tag = OperatingSystem.IsMacOS() ? "⌘+C" : "Ctrl+C";
+            copy.Tag = OperatingSystem.IsMacOS() ? "âŒ˜+C" : "Ctrl+C";
             copy.Click += async (_, e) =>
             {
                 await this.CopyTextAsync(name);

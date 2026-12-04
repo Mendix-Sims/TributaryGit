@@ -1,4 +1,4 @@
-using TributaryGit.Mendix;
+﻿using TributaryGit.Mendix;
 
 using Xunit;
 using Xunit.Abstractions;
@@ -24,6 +24,37 @@ namespace TributaryGit.Tests
             }
         }
 
+        [Fact]
+        public async Task BranchFolder_ChecksOutARemoteBranchFromARealApp_QuicklyAndAsARealRepository()
+        {
+            GitSetup.Ensure();
+            var repo = Apps().FirstOrDefault(a => a.EndsWith("-main", StringComparison.OrdinalIgnoreCase)) ?? Apps().FirstOrDefault();
+            if (repo == null)
+            {
+                output.WriteLine("TRIBUTARYGIT_MENDIX_APPS not set - skipped");
+                return;
+            }
+
+            var target = Path.Combine(Path.GetTempPath(), $"tg-real-bf-{Guid.NewGuid():N}", "App-main");
+            try
+            {
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                Assert.True(await BranchFolder.CreateAsync(repo, target, "origin", null, null, "origin/main", "main", true, null));
+                output.WriteLine($"{Path.GetFileName(repo)} -> {sw.Elapsed.TotalSeconds:n1}s");
+                Assert.True(Directory.Exists(Path.Combine(target, ".git")));
+                Assert.NotNull(MendixProject.Detect(target));
+                Assert.Equal(Git(repo, "remote get-url origin"), Git(target, "remote get-url origin"));
+                Assert.Equal(Git(repo, "rev-parse origin/main"), Git(target, "rev-parse HEAD"));
+                Assert.Equal(string.Empty, Git(target, "status --porcelain"));
+            }
+            finally
+            {
+                var dir = Path.GetDirectoryName(target)!;
+                foreach (var file in Directory.GetFiles(dir, "*", SearchOption.AllDirectories))
+                    File.SetAttributes(file, FileAttributes.Normal);
+                Directory.Delete(dir, true);
+            }
+        }
         [Fact]
         public async Task ComputedModelChanges_MatchStudioProMetadata()
         {

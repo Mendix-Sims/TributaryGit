@@ -1951,12 +1951,12 @@ namespace TributaryGit.Views
                     submenu.Items.Add(checkout);
 
                     var checkoutAsWorktree = new MenuItem();
-                    checkoutAsWorktree.Header = App.Text("BranchCM.CheckoutAsWorktree", branch.Name);
+                    checkoutAsWorktree.Header = repo.IsMendix ? $"Check out {branch.Name} in new folder (Studio Pro)..." : App.Text("BranchCM.CheckoutAsWorktree", branch.Name);
                     checkoutAsWorktree.Icon = this.CreateMenuIcon("Icons.Worktree.Add");
                     checkoutAsWorktree.Click += (_, e) =>
                     {
                         if (repo.CanCreatePopup())
-                            repo.ShowPopup(new ViewModels.CheckoutAsWorktree(repo, branch));
+                            repo.ShowPopup(repo.IsMendix ? new ViewModels.CheckoutInNewFolder(repo, branch) : new ViewModels.CheckoutAsWorktree(repo, branch));
 
                         e.Handled = true;
                     };
@@ -2120,12 +2120,12 @@ namespace TributaryGit.Views
             submenu.Items.Add(checkout);
 
             var checkoutAsWorktree = new MenuItem();
-            checkoutAsWorktree.Header = App.Text("BranchCM.CheckoutAsWorktree", name);
+            checkoutAsWorktree.Header = repo.IsMendix ? $"Check out {name} in new folder (Studio Pro)..." : App.Text("BranchCM.CheckoutAsWorktree", name);
             checkoutAsWorktree.Icon = this.CreateMenuIcon("Icons.Worktree.Add");
             checkoutAsWorktree.Click += (_, e) =>
             {
                 if (repo.CanCreatePopup())
-                    repo.ShowPopup(new ViewModels.CheckoutRemoteBranchAsWorktree(repo, branch));
+                    repo.ShowPopup(repo.IsMendix ? new ViewModels.CheckoutInNewFolder(repo, branch) : new ViewModels.CheckoutRemoteBranchAsWorktree(repo, branch));
                 e.Handled = true;
             };
             submenu.Items.Add(checkoutAsWorktree);
