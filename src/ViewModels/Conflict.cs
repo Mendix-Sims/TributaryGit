@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -20,7 +20,14 @@ namespace TributaryGit.ViewModels
         public Models.ConflictFileState State
         {
             get => _state;
-            private set => SetProperty(ref _state, value);
+            private set
+            {
+                if (SetProperty(ref _state, value))
+                {
+                    OnPropertyChanged(nameof(ShowPlainPanel));
+                    OnPropertyChanged(nameof(ShowModelPanel));
+                }
+            }
         }
 
         public object Theirs
@@ -53,11 +60,43 @@ namespace TributaryGit.ViewModels
             private set => SetProperty(ref _isMergingModelIndex, value);
         }
 
+        /// <summary>Mendix model unit: Studio Pro-style three-way comparison (Original / Mine / Theirs). null until loaded, or when not a model unit.</summary>
+        public Mendix.ModelConflict ModelView
+        {
+            get => _modelView;
+            private set
+            {
+                if (SetProperty(ref _modelView, value))
+                {
+                    OnPropertyChanged(nameof(HasModelView));
+                    OnPropertyChanged(nameof(ShowPlainPanel));
+                    OnPropertyChanged(nameof(ShowModelPanel));
+                }
+            }
+        }
+
+        public bool HasModelView => _modelView != null;
+        public bool ShowPlainPanel => _state != Models.ConflictFileState.Resolved && _modelView == null;
+        public bool ShowModelPanel => _state != Models.ConflictFileState.Resolved && _modelView != null;
+
         public Conflict(Repository repo, WorkingCopy wc, Models.Change change)
         {
             _repo = repo;
             _wc = wc;
             _change = change;
+
+            if (repo.IsMendix && Mendix.MendixProject.IsUnitPath(change.Path) && (change.IsConflicted || wc.IsModelDocumentChangedOnBothSides(change.Path)))
+            {
+                Task.Run(async () =>
+                {
+                    // Studio Pro's words: "Local branch" and "Server" (or the branch being merged when it is local).
+                    var source = (wc.InProgressContext as MergeInProgress)?.SourceName ?? string.Empty;
+                    var theirsLabel = string.IsNullOrEmpty(source) || source.StartsWith("origin/", System.StringComparison.Ordinal) || source.Contains("/") ? "Server" : source;
+                    var view = await Mendix.ModelConflict.TryCreateAsync(repo.FullPath, change.Path, "Local branch", theirsLabel).ConfigureAwait(false);
+                    if (view != null)
+                        Dispatcher.UIThread.Post(() => ModelView = view);
+                });
+            }
 
             IsModelIndex = repo.IsMendix && change.ConflictReason == Models.ConflictReason.BothModified && Mendix.MendixProject.IsMprPath(change.Path);
             if (IsModelIndex)
@@ -99,14 +138,95 @@ namespace TributaryGit.ViewModels
             });
         }
 
+        /// <summary>Message after "Merge both" (why it could not merge, or what to do next).</summary>
+        public string ModelMergeMessage
+        {
+            get => _modelMergeMessage;
+            private set => SetProperty(ref _modelMergeMessage, value);
+        }
+
+        public bool IsMergingModelUnit
+        {
+            get => _isMergingModelUnit;
+            private set => SetProperty(ref _isMergingModelUnit, value);
+        }
+
+        /// <summary>Green band "Save": writes the document merged with the chosen sides and stages it.</summary>
+        public async Task SaveModelMergeAsync()
+        {
+            if (_modelView == null || IsMergingModelUnit || !_modelView.IsResolved)
+                return;
+            IsMergingModelUnit = true;
+            ModelMergeMessage = "Saving...";
+            try
+            {
+                var r = await _wc.MergeModelUnitAsync(_change, _modelView.Choices());
+                ModelMergeMessage = r.Success
+                    ? r.Message + " Open the app in Studio Pro to check the result before committing."
+                    : r.Conflicts.Count > 0
+                        ? $"{r.Message} First: {r.Conflicts[0]}"
+                        : r.Message;
+            }
+            catch (System.Exception e)
+            {
+                ModelMergeMessage = e.Message;
+            }
+            IsMergingModelUnit = false;
+        }
+
+        public void DiscardModelChoices()
+        {
+            _modelView?.Discard();
+            ModelMergeMessage = string.Empty;
+        }
+
+        public void ResolveAllConflicts(bool mine)
+        {
+            _modelView?.ResolveAllConflicts(mine ? Mendix.MergeSide.Mine : Mendix.MergeSide.Theirs);
+        }
+
+        public void EnterInteractiveMerge() => _modelView?.EnterInteractive();
+
+        public void CancelInteractiveMerge()
+        {
+            _modelView?.Cancel();
+            ModelMergeMessage = string.Empty;
+        }
+
+        public void ResolveSelectedConflict(bool mine) => _modelView?.ResolveSelected(mine ? Mendix.MergeSide.Mine : Mendix.MergeSide.Theirs);
+
         public async Task UseTheirsAsync()
         {
-            await _wc.UseTheirsAsync([_change]);
+            if (_modelView != null)
+                await ResolveWholeDocumentAsync(Mendix.MergeSide.Theirs);
+            else
+                await _wc.UseTheirsAsync([_change]);
         }
 
         public async Task UseMineAsync()
         {
-            await _wc.UseMineAsync([_change]);
+            if (_modelView != null)
+                await ResolveWholeDocumentAsync(Mendix.MergeSide.Mine);
+            else
+                await _wc.UseMineAsync([_change]);
+        }
+
+        /// <summary>Mendix document: one side's whole version, taken from the commits (also when git shows no conflict).</summary>
+        private async Task ResolveWholeDocumentAsync(Mendix.MergeSide side)
+        {
+            if (IsMergingModelUnit)
+                return;
+            IsMergingModelUnit = true;
+            try
+            {
+                var r = await _wc.MergeModelUnitAsync(_change, new System.Collections.Generic.Dictionary<System.Guid, Mendix.MergeSide> { [Mendix.UnitMerge.WholeDocument] = side });
+                ModelMergeMessage = r.Message;
+            }
+            catch (System.Exception e)
+            {
+                ModelMergeMessage = e.Message;
+            }
+            IsMergingModelUnit = false;
         }
 
         public async Task MergeModelIndexAsync()
@@ -139,5 +259,8 @@ namespace TributaryGit.ViewModels
         private object _theirs = null;
         private string _modelIndexMessage = string.Empty;
         private bool _isMergingModelIndex = false;
+        private Mendix.ModelConflict _modelView = null;
+        private string _modelMergeMessage = string.Empty;
+        private bool _isMergingModelUnit = false;
     }
 }

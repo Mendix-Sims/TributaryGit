@@ -181,6 +181,12 @@ namespace TributaryGit.Commands
                 .Append(Native.OS.CredentialHelper)
                 .Append(' ');
 
+            // Mendix: model documents are named by their id and never renamed. Git's rename detection pairs unrelated
+            // documents with similar content, applies one branch's edits to the wrong document and leaves bogus
+            // "deleted by both" / "added by them" conflicts. Studio Pro does not detect renames either.
+            if (!string.IsNullOrEmpty(WorkingDirectory) && Mendix.MendixProject.TryGet(WorkingDirectory) != null)
+                builder.Append("-c merge.renames=false ");
+
             switch (Editor)
             {
                 case EditorType.CoreEditor:

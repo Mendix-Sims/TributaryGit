@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -37,6 +37,13 @@ namespace TributaryGit.Views
             if (repoView is { DataContext: ViewModels.Repository repo })
                 await this.ShowDialogAsync(new ViewModels.AssumeUnchangedManager(repo));
 
+            e.Handled = true;
+        }
+
+        private async void OnResolveModelArtifacts(object _, RoutedEventArgs e)
+        {
+            if (DataContext is ViewModels.WorkingCopy vm)
+                await vm.ResolveModelArtifactsAsync();
             e.Handled = true;
         }
 

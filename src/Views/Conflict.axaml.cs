@@ -37,6 +37,66 @@ namespace TributaryGit.Views
             e.Handled = true;
         }
 
+        private async void OnSaveModelMerge(object _, RoutedEventArgs e)
+        {
+            if (DataContext is ViewModels.Conflict vm)
+                await vm.SaveModelMergeAsync();
+
+            e.Handled = true;
+        }
+
+        private void OnDiscardModelChoices(object _, RoutedEventArgs e)
+        {
+            if (DataContext is ViewModels.Conflict vm)
+                vm.DiscardModelChoices();
+
+            e.Handled = true;
+        }
+
+        private void OnInteractiveMerge(object _, RoutedEventArgs e)
+        {
+            if (DataContext is ViewModels.Conflict vm)
+                vm.EnterInteractiveMerge();
+            e.Handled = true;
+        }
+
+        private void OnCancelInteractive(object _, RoutedEventArgs e)
+        {
+            if (DataContext is ViewModels.Conflict vm)
+                vm.CancelInteractiveMerge();
+            e.Handled = true;
+        }
+
+        private void OnResolveSelectedMine(object _, RoutedEventArgs e)
+        {
+            if (DataContext is ViewModels.Conflict vm)
+                vm.ResolveSelectedConflict(true);
+            e.Handled = true;
+        }
+
+        private void OnResolveSelectedTheirs(object _, RoutedEventArgs e)
+        {
+            if (DataContext is ViewModels.Conflict vm)
+                vm.ResolveSelectedConflict(false);
+            e.Handled = true;
+        }
+
+        private void OnResolveAllMine(object _, RoutedEventArgs e)
+        {
+            if (DataContext is ViewModels.Conflict vm)
+                vm.ResolveAllConflicts(true);
+
+            e.Handled = true;
+        }
+
+        private void OnResolveAllTheirs(object _, RoutedEventArgs e)
+        {
+            if (DataContext is ViewModels.Conflict vm)
+                vm.ResolveAllConflicts(false);
+
+            e.Handled = true;
+        }
+
         private async void OnUseMine(object _, RoutedEventArgs e)
         {
             if (DataContext is ViewModels.Conflict vm)

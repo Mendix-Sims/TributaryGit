@@ -103,8 +103,12 @@ namespace TributaryGit.Mendix
             // Studio Pro reads the Team Server app id from git config; without it the app shows as "private server"
             // (no Portal link, no Team Server features).
             var projectId = await ProjectIdAsync(source).ConfigureAwait(false);
-            if (projectId != null)
-                await Run(target, $"config {ProjectIdKey} {projectId}", log);
+            var config = TeamServer.StudioProConfig(Guid.TryParse(projectId, out var appId) ? appId : Guid.Empty);
+            foreach (var (key, value) in config)
+            {
+                if (key != "core.longpaths")
+                    await Run(target, $"config {key} {value}", log);
+            }
 
             var refspecs = $"+refs/remotes/{remote}/*:refs/remotes/{remote}/* +refs/tags/*:refs/tags/* +refs/notes/*:refs/notes/*";
             if (!string.IsNullOrEmpty(localBranch))

@@ -75,6 +75,57 @@ namespace TributaryGit.Tests
             }
         }
 
+        /// <summary>
+        ///     Git's rename detection pairs different model documents with similar content: base document X "renamed" to Y on
+        ///     one side and to Z on the other leaves X deleted by both, Y added by us and Z added by them. Each has one answer.
+        /// </summary>
+        [Fact]
+        public async Task RenameArtifactsOnModelDocuments_AreResolvedById()
+        {
+            GitSetup.Ensure();
+            using var repo = new TempRepo();
+            var body = string.Join("\n", Enumerable.Range(0, 40).Select(i => $"line {i} of a model document"));
+            Guid X = Guid.NewGuid(), Y = Guid.NewGuid(), Z = Guid.NewGuid();
+            string P(Guid id) => MendixProject.UnitRelPath(id).Replace('\\', '/');
+            void Write(Guid id, string text)
+            {
+                var full = Path.Combine(repo.Path, MendixProject.UnitRelPath(id));
+                Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+                File.WriteAllText(full, text);
+            }
+
+            File.WriteAllBytes(Path.Combine(repo.Path, "App.mpr"), MprBuilder.Build("10.24.26", []));
+            Write(X, body);
+            repo.Git("add -A");
+            repo.Git("commit -q -m base");
+
+            repo.Git("checkout -q -b feature");
+            repo.Git($"rm -q {P(X)}");
+            Write(Z, body + "\nfeature");
+            repo.Git("add -A");
+            repo.Git("commit -q -m feature");
+
+            repo.Git("checkout -q main");
+            repo.Git($"rm -q {P(X)}");
+            Write(Y, body + "\nmain");
+            repo.Git("add -A");
+            repo.Git("commit -q -m main");
+            MendixProject.Detect(repo.Path);
+
+            Assert.ThrowsAny<Exception>(() => repo.Git("-c merge.renames=true merge --no-commit feature"));
+            Assert.NotEmpty(repo.Git("ls-files -u"));
+
+            var (resolved, _) = await ConflictAutoResolver.TryResolveAsync(repo.Path, "CONFLICT (rename/rename)", null);
+
+            Assert.True(resolved);
+            Assert.Empty(repo.Git("ls-files -u"));
+            var files = repo.Git("ls-files mprcontents").Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(f => f.Trim()).ToHashSet();
+            Assert.DoesNotContain(P(X), files);
+            Assert.Contains(P(Y), files);
+            Assert.Contains(P(Z), files);
+            Assert.EndsWith("feature", File.ReadAllText(Path.Combine(repo.Path, MendixProject.UnitRelPath(Z))).TrimEnd());
+        }
+
         [Fact]
         public async Task ModelIndexAndThemeCache_AreResolved_SoNoErrorIsShown()
         {

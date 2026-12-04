@@ -83,7 +83,7 @@
       </Border>
 
       <!-- Unstaged -->
-      <Grid Grid.Row="1" RowDefinitions="32,*">
+      <Grid Grid.Row="1" RowDefinitions="32,Auto,*">
         <!-- Unstaged Toolbar -->
         <Border Grid.Row="0" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Brush.Border0}">
           <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto,Auto,Auto">
@@ -158,8 +158,23 @@
           </Grid>
         </Border>
 
+        <!-- Mendix: git rename-detection leftovers on model documents (UA / AU / DD) -->
+        <Border Grid.Row="1" Padding="8,6" Background="#33E5484D" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Brush.Border0}"
+                IsVisible="{Binding HasModelArtifacts}">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Grid.Column="0" TextWrapping="Wrap" VerticalAlignment="Center">
+              <Run Text="{Binding ModelArtifactCount}" FontWeight="SemiBold"/>
+              <Run Text="model document(s) were only added by one side or deleted by both (UA / AU / DD). Studio Pro takes those as they are."/>
+            </TextBlock>
+            <Button Grid.Column="1" Classes="flat primary" Margin="8,0,0,0" Padding="10,0" Height="24" Click="OnResolveModelArtifacts"
+                    ToolTip.Tip="Added by one side: take that side's version from its commit. Deleted by both: remove. Close the app in Studio Pro first.">
+              <TextBlock Text="Resolve all" Foreground="White"/>
+            </Button>
+          </Grid>
+        </Border>
+
         <!-- Unstaged Changes -->
-        <v:ChangeCollectionView Grid.Row="1"
+        <v:ChangeCollectionView Grid.Row="2"
                                 x:Name="UnstagedChangesView"
                                 IsUnstagedChange="True"
                                 Background="{DynamicResource Brush.Contents}"

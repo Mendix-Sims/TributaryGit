@@ -1621,6 +1621,10 @@ namespace TributaryGit.ViewModels
                     .GetResultAsync()
                     .ConfigureAwait(false);
 
+                // Mendix: a merge started in Studio Pro keeps its model conflicts in the model index, not in git.
+                if (_mendix != null && !token.IsCancellationRequested)
+                    TributaryGit.Mendix.StudioProConflicts.Apply(FullPath, GitDir, changes);
+
                 changes.Sort((l, r) => Models.NumericSort.Compare(l.Path, r.Path));
 
                 // Mendix: name model units ("Page · Popup1 · MyFirstModule") instead of showing GUID file names.

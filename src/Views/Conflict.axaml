@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -6,12 +6,56 @@
              xmlns:v="using:TributaryGit.Views"
              xmlns:vm="using:TributaryGit.ViewModels"
              xmlns:c="using:TributaryGit.Converters"
+             xmlns:mx="using:TributaryGit.Mendix"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="TributaryGit.Views.Conflict"
              x:DataType="vm:Conflict">
+  <UserControl.Styles>
+    <Style Selector="ToggleButton.mx_choice">
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="MinWidth" Value="56"/>
+      <Setter Property="Height" Value="22"/>
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="ToggleButton.mx_choice:checked /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Brush.Accent}"/>
+    </Style>
+    <Style Selector="ToggleButton.mx_choice:checked TextBlock">
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+  </UserControl.Styles>
+
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="m:Commit">
+      <StackPanel Orientation="Horizontal">
+        <v:CommitRefsPresenter Foreground="{DynamicResource Brush.FG1}"
+                               FontSize="12"
+                               VerticalAlignment="Center"
+                               UseGraphColor="False"/>
+        <TextBlock Margin="4,0,0,0"
+                   Text="{Binding SHA, Converter={x:Static c:StringConverters.ToShortSHA}}"
+                   FontFamily="{DynamicResource Fonts.Monospace}"
+                   Foreground="DarkOrange"
+                   TextDecorations="Underline"
+                   Cursor="Hand"
+                   PointerPressed="OnPressedSHA"/>
+        <TextBlock Margin="4,0,0,0" Text="{Binding Subject}"/>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="x:String">
+      <StackPanel Orientation="Horizontal">
+        <Path Width="12" Height="12" Data="{StaticResource Icons.Changes}"/>
+        <TextBlock Margin="4,0,0,0" Text="{Binding}"/>
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
   <Border CornerRadius="4" Background="{DynamicResource Brush.Window}" BorderThickness="1" BorderBrush="{DynamicResource Brush.Border2}">
-    <Grid VerticalAlignment="Center">
-      <StackPanel Orientation="Vertical" IsVisible="{Binding State, Mode=OneWay, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static m:ConflictFileState.Resolved}}">
+    <Grid>
+      <StackPanel Orientation="Vertical" VerticalAlignment="Center" IsVisible="{Binding ShowPlainPanel}">
         <Path Width="64" Height="64" Data="{StaticResource Icons.Conflict}" Fill="{DynamicResource Brush.FG2}" HorizontalAlignment="Center"/>
         <TextBlock Margin="0,16" FontSize="20" FontWeight="Bold" Text="{DynamicResource Text.WorkingCopy.Conflicts}" Foreground="{DynamicResource Brush.FG2}" HorizontalAlignment="Center"/>
 
@@ -24,31 +68,6 @@
         </StackPanel>
 
         <Border Margin="16,0" Padding="8" CornerRadius="4" BorderThickness="1" BorderBrush="{DynamicResource Brush.Border2}">
-          <Border.DataTemplates>
-            <DataTemplate DataType="m:Commit">
-              <StackPanel Orientation="Horizontal">
-                <v:CommitRefsPresenter Foreground="{DynamicResource Brush.FG1}"
-                                       FontSize="12"
-                                       VerticalAlignment="Center"
-                                       UseGraphColor="False"/>
-                <TextBlock Margin="4,0,0,0"
-                           Text="{Binding SHA, Converter={x:Static c:StringConverters.ToShortSHA}}"
-                           FontFamily="{DynamicResource Fonts.Monospace}"
-                           Foreground="DarkOrange"
-                           TextDecorations="Underline"
-                           Cursor="Hand"
-                           PointerPressed="OnPressedSHA"/>
-                <TextBlock Margin="4,0,0,0" Text="{Binding Subject}"/>
-              </StackPanel>
-            </DataTemplate>
-
-            <DataTemplate DataType="x:String">
-              <StackPanel Orientation="Horizontal">
-                <Path Width="12" Height="12" Data="{StaticResource Icons.Changes}"/>
-                <TextBlock Margin="4,0,0,0" Text="{Binding}"/>
-              </StackPanel>
-            </DataTemplate>
-          </Border.DataTemplates>
 
           <Grid Margin="8,0,0,0" RowDefinitions="32,32" ColumnDefinitions="Auto,*">
             <TextBlock Grid.Row="0" Grid.Column="0" Classes="info_label" Text="MINE"/>
@@ -171,7 +190,190 @@
         </StackPanel>
       </StackPanel>
 
-      <StackPanel Orientation="Vertical" IsVisible="{Binding State, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:ConflictFileState.Resolved}}">
+      <!-- Mendix model document: Studio Pro-style conflict view and interactive merge -->
+      <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" IsVisible="{Binding ShowModelPanel}">
+        <!-- Resolution band: green = ready to save, red = conflicts left -->
+        <Border Grid.Row="0" Padding="10,6" Background="#1F7A35" IsVisible="{Binding ModelView.IsResolved}">
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+            <Path Grid.Column="0" Width="14" Height="14" Data="{StaticResource Icons.Check}" Fill="White" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Margin="8,0" VerticalAlignment="Center" Foreground="White" FontWeight="SemiBold" TextWrapping="Wrap">
+              <Run Text="{Binding ModelView.BandText}"/>
+              <Run Text=" Save the merged document?"/>
+            </TextBlock>
+            <Button Grid.Column="2" Classes="flat" Padding="14,2" Click="OnSaveModelMerge" IsEnabled="{Binding !IsMergingModelUnit}"
+                    ToolTip.Tip="Write the merged document, update the model index and stage both. Close the app in Studio Pro first.">
+              <TextBlock Text="Save" FontWeight="Bold"/>
+            </Button>
+            <Button Grid.Column="3" Classes="flat" Margin="6,0,0,0" Padding="14,2" Click="OnDiscardModelChoices" IsEnabled="{Binding ModelView.HasChoices}"
+                    ToolTip.Tip="Forget the resolutions">
+              <TextBlock Text="Discard"/>
+            </Button>
+          </Grid>
+        </Border>
+        <Border Grid.Row="0" Padding="10,6" Background="#B3261E" IsVisible="{Binding ModelView.IsUnresolved}">
+          <TextBlock VerticalAlignment="Center" Foreground="White" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding ModelView.BandText}"/>
+        </Border>
+
+        <!-- Toolbar (Studio Pro: Changes pane) -->
+        <Border Grid.Row="1" Padding="6,4" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Brush.Border2}">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+              <Border Height="16" VerticalAlignment="Center" Background="Red" CornerRadius="8" Margin="2,0,8,0">
+                <TextBlock Text="{Binding Marker}" Foreground="White" FontWeight="Bold" Margin="8,0" FontSize="10"/>
+              </Border>
+              <TextBlock Text="{Binding ModelView.Title}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"/>
+
+              <!-- normal mode -->
+              <StackPanel Orientation="Horizontal" IsVisible="{Binding ModelView.IsNotInteractive}">
+                <Button Classes="flat" Padding="8,2" Click="OnInteractiveMerge" IsEnabled="{Binding ModelView.HasConflicts}"
+                        ToolTip.Tip="Resolve the conflicts one by one; all other changes are accepted">
+                  <StackPanel Orientation="Horizontal">
+                    <Path Width="12" Height="12" Data="{StaticResource Icons.Merge}"/>
+                    <TextBlock Margin="6,0,0,0" Text="Interactive Merge"/>
+                  </StackPanel>
+                </Button>
+                <Button Classes="flat" Margin="6,0,0,0" Padding="8,2" Click="OnUseMine" ToolTip.Tip="Keep the Local branch version of the whole document">
+                  <StackPanel Orientation="Horizontal">
+                    <Path Width="12" Height="12" Data="{StaticResource Icons.Local}"/>
+                    <TextBlock Margin="6,0,0,0" Text="Resolve conflict using whole document from Local branch"/>
+                  </StackPanel>
+                </Button>
+                <Button Classes="flat" Margin="6,0,0,0" Padding="8,2" Click="OnUseTheirs" ToolTip.Tip="Take the other version of the whole document">
+                  <StackPanel Orientation="Horizontal">
+                    <Path Width="12" Height="12" Data="{StaticResource Icons.Incoming}"/>
+                    <TextBlock Margin="6,0,0,0">
+                      <Run Text="Resolve conflict using whole document from"/>
+                      <Run Text="{Binding ModelView.TheirsLabel}"/>
+                    </TextBlock>
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+
+              <!-- interactive merge -->
+              <StackPanel Orientation="Horizontal" IsVisible="{Binding ModelView.IsInteractive}">
+                <Button Classes="flat" Padding="8,2" Click="OnResolveSelectedMine" IsEnabled="{Binding ModelView.CanResolveSelected}">
+                  <StackPanel Orientation="Horizontal">
+                    <Path Width="12" Height="12" Data="{StaticResource Icons.Local}"/>
+                    <TextBlock Margin="6,0,0,0" Text="Resolve conflict using Local branch"/>
+                  </StackPanel>
+                </Button>
+                <Button Classes="flat" Margin="6,0,0,0" Padding="8,2" Click="OnResolveSelectedTheirs" IsEnabled="{Binding ModelView.CanResolveSelected}">
+                  <StackPanel Orientation="Horizontal">
+                    <Path Width="12" Height="12" Data="{StaticResource Icons.Incoming}"/>
+                    <TextBlock Margin="6,0,0,0">
+                      <Run Text="Resolve conflict using"/>
+                      <Run Text="{Binding ModelView.TheirsLabel}"/>
+                    </TextBlock>
+                  </StackPanel>
+                </Button>
+                <Button Classes="flat" Margin="12,0,0,0" Padding="8,2" Click="OnSaveModelMerge" IsEnabled="{Binding ModelView.IsResolved}"
+                        ToolTip.Tip="Save the merged document and leave the interactive merge">
+                  <StackPanel Orientation="Horizontal">
+                    <Path Width="12" Height="12" Data="{StaticResource Icons.Check}"/>
+                    <TextBlock Margin="6,0,0,0" Text="Accept and Exit"/>
+                  </StackPanel>
+                </Button>
+                <Button Classes="flat" Margin="6,0,0,0" Padding="8,2" Click="OnCancelInteractive">
+                  <StackPanel Orientation="Horizontal">
+                    <Rectangle Width="10" Height="10" Stroke="#F04F4F" StrokeThickness="1.5"/>
+                    <TextBlock Margin="6,0,0,0" Text="Cancel"/>
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </StackPanel>
+
+            <TextBlock Grid.Column="1" Margin="12,0" Text="{Binding ModelView.Summary}" Foreground="{DynamicResource Brush.FG2}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ModelView.Summary}"/>
+            <CheckBox Grid.Column="2" IsChecked="{Binding ModelView.ShowVisualChanges, Mode=TwoWay}"><TextBlock Text="Show purely visual changes"/></CheckBox>
+          </Grid>
+        </Border>
+
+        <Border Grid.Row="2" Padding="8,4" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Brush.Border2}">
+          <StackPanel Orientation="Vertical">
+            <Grid RowDefinitions="22,22" ColumnDefinitions="Auto,*">
+              <TextBlock Grid.Row="0" Grid.Column="0" Classes="info_label" Text="LOCAL BRANCH" VerticalAlignment="Center"/>
+              <ContentControl Grid.Row="0" Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center" Content="{Binding Mine}"/>
+              <TextBlock Grid.Row="1" Grid.Column="0" Classes="info_label" Text="{Binding ModelView.TheirsLabel}" VerticalAlignment="Center"/>
+              <ContentControl Grid.Row="1" Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center" Content="{Binding Theirs}"/>
+            </Grid>
+            <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding ModelView.Note}" Foreground="{DynamicResource Brush.FG2}"
+                       IsVisible="{Binding ModelView.Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding ModelMergeMessage}"
+                       IsVisible="{Binding ModelMergeMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+          </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="3" ColumnDefinitions="5*,4,6*">
+          <!-- Elements: conflict groups, then accepted changes -->
+          <Grid Grid.Column="0" RowDefinitions="26,*">
+            <Border Grid.Row="0" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Brush.Border2}" Background="{DynamicResource Brush.Window}">
+              <Grid ColumnDefinitions="*,22,100,22,100,26" Margin="8,0,0,0">
+                <TextBlock Grid.Column="0" Classes="table_header" Text="Element" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="2" Classes="table_header" Text="{Binding ModelView.MineLabel}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="4" Classes="table_header" Text="{Binding ModelView.TheirsLabel}" VerticalAlignment="Center"/>
+              </Grid>
+            </Border>
+            <ListBox Grid.Row="1" Background="Transparent" ItemsSource="{Binding ModelView.Items}" SelectedItem="{Binding ModelView.SelectedItem, Mode=TwoWay}">
+              <ListBox.DataTemplates>
+                <DataTemplate DataType="mx:ModelConflictGroup">
+                  <Grid ColumnDefinitions="Auto,*,Auto,26" Height="28" Margin="8,0,0,0" Background="Transparent">
+                    <Path Grid.Column="0" Width="10" Height="10" Data="{StaticResource Icons.Down}" Fill="{DynamicResource Brush.FG2}" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Margin="8,0" Text="{Binding ResolutionText}" Foreground="{DynamicResource Brush.FG2}" VerticalAlignment="Center"/>
+                    <Path Grid.Column="3" Width="12" Height="12" Data="{StaticResource Icons.Check}" Fill="#2EC44B" IsVisible="{Binding ShowCheck}" VerticalAlignment="Center"/>
+                  </Grid>
+                </DataTemplate>
+                <DataTemplate DataType="mx:ModelConflictElement">
+                  <Border Background="{Binding RowBackground}">
+                    <Grid ColumnDefinitions="*,22,100,22,100,26" Height="28" Margin="8,0,0,0" ToolTip.Tip="{Binding Reason}">
+                      <StackPanel Grid.Column="0" Orientation="Horizontal" ClipToBounds="True" Margin="16,0,0,0">
+                        <TextBlock Text="{Binding Element}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Location}" Margin="8,0,0,0" FontSize="11" Foreground="{DynamicResource Brush.FG2}" VerticalAlignment="Center"/>
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding MineGlyph}" Foreground="{Binding MineDot}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      <TextBlock Grid.Column="2" Text="{Binding MineText}" VerticalAlignment="Center"/>
+                      <TextBlock Grid.Column="3" Text="{Binding TheirsGlyph}" Foreground="{Binding TheirsDot}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      <TextBlock Grid.Column="4" Text="{Binding TheirsText}" VerticalAlignment="Center"/>
+                      <Path Grid.Column="5" Width="12" Height="12" Data="{StaticResource Icons.Check}" Fill="#2EC44B" IsVisible="{Binding ShowCheck}" VerticalAlignment="Center"/>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ListBox.DataTemplates>
+            </ListBox>
+          </Grid>
+
+          <GridSplitter Grid.Column="1" Background="{DynamicResource Brush.Border2}" HorizontalAlignment="Stretch"/>
+
+          <!-- Properties of the selected element -->
+          <Grid Grid.Column="2" RowDefinitions="Auto,26,*">
+            <TextBlock Grid.Row="0" Margin="8,4" Text="{Binding ModelView.SelectedElement.Reason}" FontWeight="SemiBold" Foreground="#F04F4F"
+                       IsVisible="{Binding ModelView.SelectedElement.IsConflict}"/>
+            <Border Grid.Row="1" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Brush.Border2}" Background="{DynamicResource Brush.Window}">
+              <Grid ColumnDefinitions="3*,3*,3*,3*" Margin="8,0">
+                <TextBlock Grid.Column="0" Classes="table_header" Text="Property" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Classes="table_header" Text="Original" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="2" Classes="table_header" Text="{Binding ModelView.MineLabel}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="3" Classes="table_header" Text="{Binding ModelView.TheirsLabel}" VerticalAlignment="Center"/>
+              </Grid>
+            </Border>
+            <ListBox Grid.Row="2" Background="Transparent" ItemsSource="{Binding ModelView.Properties}">
+              <ListBox.ItemTemplate>
+                <DataTemplate DataType="mx:ModelConflictProperty">
+                  <Border Background="{Binding RowBackground}">
+                    <Grid ColumnDefinitions="3*,3*,3*,3*" MinHeight="28" Margin="8,0">
+                      <TextBlock Grid.Column="0" Text="{Binding Property}" Margin="0,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Property}"/>
+                      <TextBlock Grid.Column="1" Text="{Binding Original}" Margin="0,0,8,0" Foreground="{DynamicResource Brush.FG2}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Original}"/>
+                      <TextBlock Grid.Column="2" Text="{Binding Mine}" Opacity="{Binding MineOpacity}" Margin="0,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Mine}"/>
+                      <TextBlock Grid.Column="3" Text="{Binding Theirs}" Opacity="{Binding TheirsOpacity}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Theirs}"/>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Grid>
+        </Grid>
+      </Grid>
+
+      <StackPanel Orientation="Vertical" VerticalAlignment="Center" IsVisible="{Binding State, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:ConflictFileState.Resolved}}">
         <Path Width="64" Height="64" Data="{StaticResource Icons.Check}" Fill="Green"/>
         <TextBlock Margin="0,16,0,8" FontSize="20" FontWeight="Bold" Text="{DynamicResource Text.WorkingCopy.Conflicts.Resolved}" Foreground="{DynamicResource Brush.FG2}" HorizontalAlignment="Center"/>
         <TextBlock Text="{DynamicResource Text.WorkingCopy.CanStageTip}" Foreground="{DynamicResource Brush.FG2}" HorizontalAlignment="Center"/>

@@ -37,6 +37,11 @@ namespace TributaryGit.ViewModels
             get => Change?.ConflictMarker ?? string.Empty;
         }
 
+        /// <summary>Conflicted files in this folder and its subfolders (shown on the folder row, also when it is collapsed).</summary>
+        public int ConflictCount { get; private set; }
+        public bool ShowFolderConflicts => IsFolder && ConflictCount > 0;
+        public string FolderConflictText => ConflictCount == 1 ? "1 conflict" : $"{ConflictCount} conflicts";
+
         public bool IsExpanded
         {
             get => _isExpanded;
@@ -163,7 +168,12 @@ namespace TributaryGit.ViewModels
             {
                 node.Depth = depth;
                 if (node.IsFolder)
+                {
                     SortAndSetDepth(node.Children, depth + 1);
+                    node.ConflictCount = 0;
+                    foreach (var child in node.Children)
+                        node.ConflictCount += child.IsFolder ? child.ConflictCount : child.ShowConflictMarker ? 1 : 0;
+                }
             }
 
             nodes.Sort((l, r) =>

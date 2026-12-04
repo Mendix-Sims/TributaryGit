@@ -173,6 +173,75 @@ namespace TributaryGit.Mendix
             return path;
         }
 
+        /// <summary>
+        ///     Returns a copy of <paramref name="mpr"/> with the ContentsHash of one unit replaced (and a new transaction id,
+        ///     as Studio Pro writes with every model change). null when the unit has no row or there is no hash column.
+        /// </summary>
+        public static byte[] SetContentsHash(byte[] mpr, Guid unitId, string hash)
+        {
+            if (mpr == null || unitId == Guid.Empty)
+                return null;
+
+            var tmp = new List<string>();
+            try
+            {
+                var file = TempFile(mpr, tmp);
+                using (var conn = Open(file, SqliteOpenMode.ReadWrite))
+                {
+                    using var tx = conn.BeginTransaction();
+                    using (var upd = conn.CreateCommand())
+                    {
+                        upd.Transaction = tx;
+                        // Also clear Studio Pro's own conflict marker for this document (a merge started in Studio Pro).
+                        var hasConflictColumn = false;
+                        using (var cols = conn.CreateCommand())
+                        {
+                            cols.Transaction = tx;
+                            cols.CommandText = "SELECT count(*) FROM pragma_table_info('Unit') WHERE name = 'ContentsConflicts'";
+                            hasConflictColumn = Convert.ToInt64(cols.ExecuteScalar()) > 0;
+                        }
+                        upd.CommandText = hasConflictColumn
+                            ? "UPDATE Unit SET ContentsHash = $h, ContentsConflicts = '' WHERE UnitID = $id"
+                            : "UPDATE Unit SET ContentsHash = $h WHERE UnitID = $id";
+                        upd.Parameters.AddWithValue("$h", hash);
+                        upd.Parameters.AddWithValue("$id", unitId.ToByteArray());
+                        if (upd.ExecuteNonQuery() != 1)
+                            return null;
+                    }
+
+                    using (var check = conn.CreateCommand())
+                    {
+                        check.Transaction = tx;
+                        check.CommandText = "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='_Transaction'";
+                        if (Convert.ToInt64(check.ExecuteScalar()) > 0)
+                        {
+                            using var t = conn.CreateCommand();
+                            t.Transaction = tx;
+                            t.CommandText = "UPDATE _Transaction SET LastTransactionID = $id";
+                            t.Parameters.AddWithValue("$id", Guid.NewGuid().ToString("D"));
+                            t.ExecuteNonQuery();
+                        }
+                    }
+
+                    tx.Commit();
+                }
+                return File.ReadAllBytes(file);
+            }
+            catch (SqliteException)
+            {
+                return null;
+            }
+            finally
+            {
+                foreach (var f in tmp)
+                {
+                    try
+                    { File.Delete(f); }
+                    catch { /* best effort */ }
+                }
+            }
+        }
+
         private static SqliteConnection Open(string file, SqliteOpenMode mode)
         {
             var cs = new SqliteConnectionStringBuilder { DataSource = file, Mode = mode, Pooling = false }.ToString();

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -307,6 +307,7 @@ namespace TributaryGit.ViewModels
                 }
 
                 HasUnsolvedConflicts = _cached.Find(x => x.IsConflicted) != null;
+                ModelArtifactCount = _repo.IsMendix ? _cached.Count(Mendix.ConflictAutoResolver.IsUnitArtifact) : 0;
                 UpdateInProgressState();
                 UpdateDetail();
                 return;
@@ -376,6 +377,7 @@ namespace TributaryGit.ViewModels
             _isLoadingData = true;
             _cached = changes;
             HasUnsolvedConflicts = conflicts.Count > 0;
+            ModelArtifactCount = _repo.IsMendix ? conflicts.Count(Mendix.ConflictAutoResolver.IsUnitArtifact) : 0;
             if (conflicts.Count > 0)
                 TryAutoMergeModelIndex(conflicts);
             CanSwitchBranchDirectly = canSwitchDirectly;
@@ -627,6 +629,76 @@ namespace TributaryGit.ViewModels
             log.Complete();
             _repo.MarkWorkingCopyDirtyManually();
             return result;
+        }
+
+        /// <summary>
+        ///     Mendix: merges a conflicted model document (*.mxunit) element by element, keeping the changes of both sides,
+        ///     and stages it (plus the updated model index). Nothing is written when changes collide.
+        /// </summary>
+        public async Task<Mendix.UnitMergeResult> MergeModelUnitAsync(Models.Change change, IReadOnlyDictionary<Guid, Mendix.MergeSide> choices = null)
+        {
+            if (change == null || !_repo.IsMendix || !Mendix.MendixProject.IsUnitPath(change.Path) || !(change.IsConflicted || IsModelDocumentChangedOnBothSides(change.Path)))
+                return new Mendix.UnitMergeResult { Message = "Not a conflicted Mendix model document." };
+
+            if (IsAppOpenInStudioPro())
+                return new Mendix.UnitMergeResult { Message = "This app is open in Studio Pro. Close it there first (Studio Pro would keep or overwrite the old model), then merge again." };
+
+            using var lockWatcher = _repo.LockWatcher();
+            var log = _repo.CreateLog("Merge Model Document");
+            var repoPath = _repo.FullPath;
+            var rel = change.Path;
+            var mprRel = Mendix.MendixProject.TryGet(repoPath)?.MprRelPath;
+            log.AppendLine($"$ Merging the Mendix model document {rel} element by element\n");
+
+            var (result, toStage) = await Task.Run(() => Mendix.ConflictAutoResolver.MergeUnit(repoPath, rel, mprRel, choices));
+
+            log.AppendLine(result.Message);
+            foreach (var c in result.Conflicts.Take(20))
+                log.AppendLine($"  changed on both sides: {c}");
+
+            if (result.Success && toStage.Count > 0)
+            {
+                var pathSpecFile = Path.GetTempFileName();
+                await File.WriteAllLinesAsync(pathSpecFile, toStage);
+                await new Commands.Add(repoPath, pathSpecFile).Use(log).ExecAsync();
+                File.Delete(pathSpecFile);
+            }
+
+            if (result.Success)
+                _resolvedModelDocs.Add(rel.Replace('\\', '/'));
+
+            log.Complete();
+            _repo.MarkWorkingCopyDirtyManually();
+            return result;
+        }
+
+        /// <summary>A Studio Pro window shows this app on the current branch ("App (Branch, Git)").</summary>
+        private bool IsAppOpenInStudioPro()
+        {
+            if (!OperatingSystem.IsWindows())
+                return false;
+
+            var branch = _repo.CurrentBranch?.Name;
+            if (string.IsNullOrEmpty(branch))
+                return false;
+
+            try
+            {
+                foreach (var p in System.Diagnostics.Process.GetProcessesByName("studiopro"))
+                {
+                    using (p)
+                    {
+                        var title = p.MainWindowTitle ?? string.Empty;
+                        if (title.Contains($"({branch},", StringComparison.Ordinal) || title.Contains($"'{branch}'", StringComparison.Ordinal))
+                            return true;
+                    }
+                }
+            }
+            catch
+            {
+                // cannot inspect processes: don't block
+            }
+            return false;
         }
 
         private void TryAutoMergeModelIndex(List<Models.Change> conflicts)
@@ -1023,10 +1095,68 @@ namespace TributaryGit.ViewModels
 
             if (change == null)
                 DetailContext = null;
-            else if (change.IsConflicted)
+            else if (change.IsConflicted || IsModelDocumentChangedOnBothSides(change.Path))
                 DetailContext = new Conflict(_repo, this, change);
             else
                 DetailContext = new DiffContext(_repo.FullPath, new Models.DiffOption(change, isUnstaged), _detailContext as DiffContext);
+        }
+
+        /// <summary>
+        ///     Mendix: unmerged model documents that one side only added, or both sides deleted (git rename-detection
+        ///     artifacts, shown as UA / AU / DD). They have one obvious answer; see <see cref="ResolveModelArtifactsAsync"/>.
+        /// </summary>
+        public int ModelArtifactCount
+        {
+            get => _modelArtifactCount;
+            private set
+            {
+                if (SetProperty(ref _modelArtifactCount, value))
+                    OnPropertyChanged(nameof(HasModelArtifacts));
+            }
+        }
+
+        public bool HasModelArtifacts => _modelArtifactCount > 0;
+
+        public async Task ResolveModelArtifactsAsync()
+        {
+            if (!_repo.IsMendix || _modelArtifactCount == 0)
+                return;
+
+            if (IsAppOpenInStudioPro())
+            {
+                Models.Notification.Send(_repo.FullPath, "This app is open in Studio Pro. Close it there first, then resolve again.", true);
+                return;
+            }
+
+            using var lockWatcher = _repo.LockWatcher();
+            var log = _repo.CreateLog("Resolve Model Documents");
+            log.AppendLine("$ Resolving model documents added by one side only or deleted on both sides\n");
+            var repoPath = _repo.FullPath;
+            var resolved = await Task.Run(() => Mendix.ConflictAutoResolver.ResolveUnitArtifacts(repoPath, log));
+            log.AppendLine($"Resolved {resolved.Count} document(s).");
+            log.Complete();
+            _repo.MarkWorkingCopyDirtyManually();
+        }
+
+        /// <summary>
+        ///     Mendix, during a merge / cherry-pick / revert / rebase step: a model document both sides changed. Studio Pro
+        ///     keeps such conflicts in the model index instead of in git's index, so they are found from the commits.
+        /// </summary>
+        public bool IsModelDocumentChangedOnBothSides(string path)
+        {
+            if (!_repo.IsMendix || _inProgressContext == null || !Mendix.MendixProject.IsUnitPath(path))
+                return false;
+
+            var stamp = $"{_inProgressContext.GetType().Name}|{GetConflictStamp()}";
+            if (_bothSidesStamp != stamp)
+            {
+                var list = Mendix.ModelMergeSides.DocumentsChangedOnBothSides(_repo.FullPath);
+                _bothSides = list == null ? new HashSet<string>() : new HashSet<string>(list, StringComparer.OrdinalIgnoreCase);
+                _bothSidesStamp = stamp;
+                _resolvedModelDocs.Clear();
+            }
+            var p = path.Replace('\\', '/');
+            return _bothSides.Contains(p) && !_resolvedModelDocs.Contains(p);
         }
 
         private bool IsChanged(List<Models.Change> old, List<Models.Change> cur)
@@ -1123,6 +1253,10 @@ namespace TributaryGit.ViewModels
         private bool _hasRemotes = false;
         private List<Models.Change> _cached = [];
         private string _autoMergedModelIndex = null;
+        private string _bothSidesStamp = null;
+        private int _modelArtifactCount = 0;
+        private HashSet<string> _bothSides = new();
+        private readonly HashSet<string> _resolvedModelDocs = new(StringComparer.OrdinalIgnoreCase);
         private Mendix.MprMergeResult _lastModelIndexMerge = null;
         private List<Models.Change> _unstaged = [];
         private List<Models.Change> _visibleUnstaged = [];

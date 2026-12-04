@@ -27,6 +27,9 @@ namespace TributaryGit.Mendix
         public int Depth { get; init; }
         public List<ModelPropertyChange> AllProperties { get; init; } = new();
 
+        /// <summary>Identity of the element across versions ($ID, else type/name/position); lines up three-way merges.</summary>
+        public string Key { get; init; } = string.Empty;
+
         public string StatusGlyph => Status switch
         {
             "Added" => "+",
@@ -310,6 +313,7 @@ namespace TributaryGit.Mendix
                     Element = n.Label,
                     Name = n.Name,
                     Type = n.Type,
+                    Key = KeyOf(o),
                     Status = props.Count == 0 && moved ? "Moved" : "Modified",
                     Location = moved ? $"{o.Location} → {n.Location}" : n.Location,
                     Depth = n.Depth,
@@ -324,6 +328,7 @@ namespace TributaryGit.Mendix
                     Element = n.Label,
                     Name = n.Name,
                     Type = n.Type,
+                    Key = "new:" + KeyOf(n),
                     Status = "Added",
                     Location = n.Location,
                     Depth = n.Depth,
@@ -338,6 +343,7 @@ namespace TributaryGit.Mendix
                 {
                     Element = o.Label,
                     Type = o.Type,
+                    Key = KeyOf(o),
                     Status = "Deleted",
                     Location = o.Location,
                     Depth = o.Depth,
@@ -355,6 +361,21 @@ namespace TributaryGit.Mendix
                 RawOption = rawOption,
             };
         }
+
+        /// <summary>Studio Pro-style labels ("Sequence flow", "Enumeration 'X'") of every identified object in a document.</summary>
+        public static Dictionary<Guid, string> ElementLabels(BsonDocument doc)
+        {
+            var names = new Dictionary<Guid, string>();
+            if (doc != null)
+                CollectNames(doc, names, new Dictionary<Guid, BsonDocument>());
+            return names;
+        }
+
+        /// <summary>Is an item of the array <paramref name="arrayKey"/> a model element of its own (a row), or part of its owner?</summary>
+        public static bool IsElementItem(string arrayKey, string itemName) =>
+            !s_ownedArrays.Contains(arrayKey) && (s_elementArrays.Contains(arrayKey) || !string.IsNullOrEmpty(itemName));
+
+        private static string KeyOf(Element e) => e.Id != Guid.Empty ? e.Id.ToString("N") : $"{e.Type}|{e.Name}|{e.Location}|{e.ArrayKey}|{e.Index}";
 
         private static List<ModelPropertyChange> DiffProps(Dictionary<string, (string Value, bool Visual)> a, Dictionary<string, (string Value, bool Visual)> b)
         {
@@ -475,7 +496,7 @@ namespace TributaryGit.Mendix
                                     continue;
                                 }
 
-                                var isElement = !s_ownedArrays.Contains(key) && (s_elementArrays.Contains(key) || !string.IsNullOrEmpty(item.GetString("Name")));
+                                var isElement = IsElementItem(key, item.GetString("Name"));
                                 if (isElement)
                                 {
                                     var el = MakeElement(item, current, key, i - start);
