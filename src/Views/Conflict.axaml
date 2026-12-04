@@ -313,7 +313,8 @@
                 <TextBlock Grid.Column="4" Classes="table_header" Text="{Binding ModelView.TheirsLabel}" VerticalAlignment="Center"/>
               </Grid>
             </Border>
-            <ListBox Grid.Row="1" Background="Transparent" ItemsSource="{Binding ModelView.Items}" SelectedItem="{Binding ModelView.SelectedItem, Mode=TwoWay}">
+            <ListBox Grid.Row="1" Background="Transparent" ItemsSource="{Binding ModelView.Items}" SelectedItem="{Binding ModelView.SelectedItem, Mode=TwoWay}"
+                     DoubleTapped="OnModelElementDoubleTapped" ToolTip.Tip="Double-click an element to open it in Studio Pro">
               <ListBox.DataTemplates>
                 <DataTemplate DataType="mx:ModelConflictGroup">
                   <Grid ColumnDefinitions="Auto,*,Auto,26" Height="28" Margin="8,0,0,0" Background="Transparent">
@@ -345,7 +346,7 @@
           <GridSplitter Grid.Column="1" Background="{DynamicResource Brush.Border2}" HorizontalAlignment="Stretch"/>
 
           <!-- Properties of the selected element -->
-          <Grid Grid.Column="2" RowDefinitions="Auto,26,*">
+          <Grid Grid.Column="2" RowDefinitions="Auto,26,*,4,Auto,2*">
             <TextBlock Grid.Row="0" Margin="8,4" Text="{Binding ModelView.SelectedElement.Reason}" FontWeight="SemiBold" Foreground="#F04F4F"
                        IsVisible="{Binding ModelView.SelectedElement.IsConflict}"/>
             <Border Grid.Row="1" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Brush.Border2}" Background="{DynamicResource Brush.Window}">
@@ -356,7 +357,7 @@
                 <TextBlock Grid.Column="3" Classes="table_header" Text="{Binding ModelView.TheirsLabel}" VerticalAlignment="Center"/>
               </Grid>
             </Border>
-            <ListBox Grid.Row="2" Background="Transparent" ItemsSource="{Binding ModelView.Properties}">
+            <ListBox Grid.Row="2" Background="Transparent" ItemsSource="{Binding ModelView.Properties}" SelectedItem="{Binding ModelView.SelectedProperty, Mode=TwoWay}">
               <ListBox.ItemTemplate>
                 <DataTemplate DataType="mx:ModelConflictProperty">
                   <Border Background="{Binding RowBackground}">
@@ -370,7 +371,48 @@
                 </DataTemplate>
               </ListBox.ItemTemplate>
             </ListBox>
-          </Grid>
+            <GridSplitter Grid.Row="3" Background="{DynamicResource Brush.Border2}" HorizontalAlignment="Stretch" IsVisible="{Binding ModelView.HasSelectedProperty}"/>
+
+            <!-- The selected property in full: Original / Local branch / Server, changed lines highlighted -->
+            <Border Grid.Row="4" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Brush.Border2}" Background="{DynamicResource Brush.Window}" IsVisible="{Binding ModelView.HasSelectedProperty}">
+              <Grid ColumnDefinitions="*,*,*" Margin="8,4">
+                <TextBlock Grid.Column="0" Classes="table_header" VerticalAlignment="Center">
+                  <Run Text="{Binding ModelView.SelectedProperty.Property}" FontWeight="SemiBold"/>
+                  <Run Text=" · Original"/>
+                </TextBlock>
+                <TextBlock Grid.Column="1" Classes="table_header" Text="{Binding ModelView.MineLabel}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="2" Classes="table_header" Text="{Binding ModelView.TheirsLabel}" VerticalAlignment="Center"/>
+              </Grid>
+            </Border>
+            <ScrollViewer Grid.Row="5" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" IsVisible="{Binding ModelView.HasSelectedProperty}">
+              <Grid ColumnDefinitions="*,*,*" Margin="8,4">
+                <ItemsControl Grid.Column="0" Margin="0,0,8,0" ItemsSource="{Binding ModelView.SelectedProperty.OriginalLines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="mx:ModelCompareLine">
+                      <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" FontFamily="{DynamicResource Fonts.Monospace}" FontSize="12" Foreground="{DynamicResource Brush.FG2}"/>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl Grid.Column="1" Margin="0,0,8,0" ItemsSource="{Binding ModelView.SelectedProperty.MineLines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="mx:ModelCompareLine">
+                      <Border Background="{Binding Background}">
+                        <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" FontFamily="{DynamicResource Fonts.Monospace}" FontSize="12"/>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl Grid.Column="2" ItemsSource="{Binding ModelView.SelectedProperty.TheirsLines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="mx:ModelCompareLine">
+                      <Border Background="{Binding Background}">
+                        <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" FontFamily="{DynamicResource Fonts.Monospace}" FontSize="12"/>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Grid>
+            </ScrollViewer>          </Grid>
         </Grid>
       </Grid>
 

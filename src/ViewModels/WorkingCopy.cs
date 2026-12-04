@@ -40,6 +40,19 @@ namespace TributaryGit.ViewModels
             set => SetProperty(ref _hasUnsolvedConflicts, value);
         }
 
+        /// <summary>Number of conflicted files (shown next to "Unstaged").</summary>
+        public int ConflictCount
+        {
+            get => _conflictCount;
+            private set
+            {
+                if (SetProperty(ref _conflictCount, value))
+                    OnPropertyChanged(nameof(ConflictCountText));
+            }
+        }
+
+        public string ConflictCountText => _conflictCount == 1 ? "1 conflict" : $"{_conflictCount} conflicts";
+
         public bool CanSwitchBranchDirectly
         {
             get;
@@ -307,6 +320,7 @@ namespace TributaryGit.ViewModels
                 }
 
                 HasUnsolvedConflicts = _cached.Find(x => x.IsConflicted) != null;
+                ConflictCount = _cached.Count(x => x.IsConflicted);
                 ModelArtifactCount = _repo.IsMendix ? _cached.Count(Mendix.ConflictAutoResolver.IsUnitArtifact) : 0;
                 UpdateInProgressState();
                 UpdateDetail();
@@ -377,6 +391,7 @@ namespace TributaryGit.ViewModels
             _isLoadingData = true;
             _cached = changes;
             HasUnsolvedConflicts = conflicts.Count > 0;
+            ConflictCount = conflicts.Count;
             ModelArtifactCount = _repo.IsMendix ? conflicts.Count(Mendix.ConflictAutoResolver.IsUnitArtifact) : 0;
             if (conflicts.Count > 0)
                 TryAutoMergeModelIndex(conflicts);
@@ -635,7 +650,7 @@ namespace TributaryGit.ViewModels
         ///     Mendix: merges a conflicted model document (*.mxunit) element by element, keeping the changes of both sides,
         ///     and stages it (plus the updated model index). Nothing is written when changes collide.
         /// </summary>
-        public async Task<Mendix.UnitMergeResult> MergeModelUnitAsync(Models.Change change, IReadOnlyDictionary<Guid, Mendix.MergeSide> choices = null)
+        public async Task<Mendix.UnitMergeResult> MergeModelUnitAsync(Models.Change change, IReadOnlyDictionary<Guid, Mendix.MergeSide> choices = null, string studioProItem = null, string studioProModule = null)
         {
             if (change == null || !_repo.IsMendix || !Mendix.MendixProject.IsUnitPath(change.Path) || !(change.IsConflicted || IsModelDocumentChangedOnBothSides(change.Path)))
                 return new Mendix.UnitMergeResult { Message = "Not a conflicted Mendix model document." };
@@ -645,6 +660,11 @@ namespace TributaryGit.ViewModels
             var rel = change.Path;
             var mprRel = Mendix.MendixProject.TryGet(repoPath)?.MprRelPath;
             log.AppendLine($"$ Merging the Mendix model document {rel} element by element\n");
+
+            // Was it in Studio Pro's own conflict list (a merge started in Studio Pro)? Saving clears that mark in the .mpr.
+            var mprFullPath = Mendix.MendixProject.TryGet(repoPath)?.MprFullPath;
+            var markedByStudioPro = !string.IsNullOrEmpty(mprFullPath) &&
+                await Task.Run(() => Mendix.StudioProConflicts.Read(mprFullPath).Contains(Mendix.MendixProject.UnitIdFromPath(rel)));
 
             Mendix.UnitMergeResult result;
             List<string> toStage;
@@ -671,14 +691,21 @@ namespace TributaryGit.ViewModels
 
                 // Studio Pro keeps working: it reloads the saved document right away (also in the middle of a merge).
                 var sync = await SyncStudioProAsync(log);
+
+                // A merge started in Studio Pro keeps its conflict list in memory until the app is reopened.
+                if (sync == SyncedText && !string.IsNullOrEmpty(studioProItem) && markedByStudioPro)
+                    sync += $" If Studio Pro's Changes pane still lists {studioProItem} as conflicted: double-click it there, then Interactive Merge › Accept and Exit (or reopen the app).";
+
                 if (!string.IsNullOrEmpty(sync))
-                    result = new Mendix.UnitMergeResult { Success = true, Merged = result.Merged, Message = $"{result.Message} {sync}" };
+                    result = new Mendix.UnitMergeResult { Success = true, Merged = result.Merged, Message = $"{result.Message} {sync}".TrimEnd() };
             }
 
             log.Complete();
             _repo.MarkWorkingCopyDirtyManually();
             return result;
         }
+
+        private const string SyncedText = "Studio Pro is updated.";
 
         /// <summary>
         ///     When Studio Pro has this app open: runs its App › Synchronize App Directory now, so it shows what TributaryGit
@@ -698,7 +725,7 @@ namespace TributaryGit.ViewModels
             log?.AppendLine($"Studio Pro: {r}");
             return r switch
             {
-                "OK" => "Studio Pro is updated.",
+                "OK" => SyncedText,
                 "FAILED" => "Studio Pro's Synchronize App Directory reported an error; check Studio Pro.",
                 "BUSY" => "Studio Pro was busy (a dialog is open); use App › Synchronize App Directory there.",
                 "NOTOPEN" => string.Empty,
@@ -1308,6 +1335,7 @@ namespace TributaryGit.ViewModels
         private string _commitMessage = string.Empty;
 
         private bool _hasUnsolvedConflicts = false;
+        private int _conflictCount = 0;
         private InProgressContext _inProgressContext = null;
         private string _autoLoadedCommitMessage = null;
     }

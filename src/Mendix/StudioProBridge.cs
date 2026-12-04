@@ -708,6 +708,17 @@ namespace TributaryGit.Mendix
             }
         }
 
+        /// <summary>The name Studio Pro's Changes pane shows for a document.</summary>
+        public static string ChangesPaneName(string type, string name) => type switch
+        {
+            "Settings$ProjectSettings" or "Projects$ModuleSettings" => "Settings",
+            "Navigation$NavigationDocument" => "Navigation",
+            "Security$ProjectSecurity" or "Security$ModuleSecurity" => "Security",
+            "DomainModels$DomainModel" => "Domain model",
+            "Texts$SystemTextCollection" => "System texts",
+            _ => name,
+        };
+
         private const string SyncScript = """
             param([string]$Mpr, [string]$App, [string]$Branch)
             $ErrorActionPreference = 'Stop'
@@ -735,7 +746,8 @@ namespace TributaryGit.Mendix
               if ($id -eq 0) { 'NOTOPEN'; exit 0 }
 
               $winCond = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::Window)
-              function Get-Dialogs($w) { return @($w.FindAll($TS::Children, $winCond) | ForEach-Object { $_.Current.Name }) }
+              # Studio Pro's toasts ("Notification Stack") are a child window too, but not a dialog.
+              function Get-Dialogs($w) { return @($w.FindAll($TS::Children, $winCond) | ForEach-Object { $_.Current.Name } | Where-Object { $_ -ne 'Notification Stack' }) }
 
               # Studio Pro may be busy for a moment (saving, a dialog open): try a few times.
               for ($attempt = 0; $attempt -lt 5; $attempt++) {

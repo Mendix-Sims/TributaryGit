@@ -21,6 +21,31 @@ namespace TributaryGit.Views
             e.Handled = true;
         }
 
+        private async void OnModelElementDoubleTapped(object sender, TappedEventArgs e)
+        {
+            if (DataContext is not ViewModels.Conflict { ModelView: { } view } || !Mendix.StudioProBridge.IsSupported)
+                return;
+
+            var element = (e.Source as Control)?.DataContext switch
+            {
+                Mendix.ModelConflictElement el => el,
+                Mendix.ModelConflictGroup g => g.Target,
+                _ => null,
+            };
+            if (element == null)
+                return;
+
+            e.Handled = true;
+            var target = view.TargetFor(element);
+            if (target == null || string.IsNullOrEmpty(view.RepoPath))
+                return;
+
+            Models.Notification.Send(view.RepoPath, $"Opening {target.Label} in Studio Pro…");
+            var error = await Mendix.StudioProBridge.OpenForRepositoryAsync(view.RepoPath, target);
+            if (error != null)
+                Models.Notification.Send(view.RepoPath, error, true);
+        }
+
         private async void OnUseTheirs(object _, RoutedEventArgs e)
         {
             if (DataContext is ViewModels.Conflict vm)

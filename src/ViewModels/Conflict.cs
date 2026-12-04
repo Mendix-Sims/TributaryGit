@@ -124,7 +124,11 @@ namespace TributaryGit.ViewModels
                 };
 
                 var state = Models.ConflictFileState.Unknown;
-                if ((_change.ConflictReason is Models.ConflictReason.BothAdded or Models.ConflictReason.BothModified) && !Directory.Exists(Path.Combine(_repo.FullPath, _change.Path)))
+                // Mendix model documents: their conflict state comes from the model merge (and, for a merge started in
+                // Studio Pro, from Studio Pro's mark in the .mpr), not from git's file state - git may already see them
+                // as merged, which would wrongly show "File Conflicts Are Resolved".
+                var isModelDocument = repo.IsMendix && Mendix.MendixProject.IsUnitPath(_change.Path);
+                if (!isModelDocument && (_change.ConflictReason is Models.ConflictReason.BothAdded or Models.ConflictReason.BothModified) && !Directory.Exists(Path.Combine(_repo.FullPath, _change.Path)))
                     state = await new Commands.QueryConflictFileState(repo.FullPath, change)
                         .GetResultAsync()
                         .ConfigureAwait(false);
@@ -160,7 +164,7 @@ namespace TributaryGit.ViewModels
             ModelMergeMessage = "Saving...";
             try
             {
-                var r = await _wc.MergeModelUnitAsync(_change, _modelView.Choices());
+                var r = await _wc.MergeModelUnitAsync(_change, _modelView.Choices(), _modelView.ChangesPaneItem, _modelView.ChangesPaneModule);
                 ModelMergeMessage = r.Success
                     ? r.Message + " Open the app in Studio Pro to check the result before committing."
                     : r.Conflicts.Count > 0
@@ -219,7 +223,7 @@ namespace TributaryGit.ViewModels
             IsMergingModelUnit = true;
             try
             {
-                var r = await _wc.MergeModelUnitAsync(_change, new System.Collections.Generic.Dictionary<System.Guid, Mendix.MergeSide> { [Mendix.UnitMerge.WholeDocument] = side });
+                var r = await _wc.MergeModelUnitAsync(_change, new System.Collections.Generic.Dictionary<System.Guid, Mendix.MergeSide> { [Mendix.UnitMerge.WholeDocument] = side }, _modelView.ChangesPaneItem, _modelView.ChangesPaneModule);
                 ModelMergeMessage = r.Message;
             }
             catch (System.Exception e)

@@ -35,6 +35,32 @@ namespace TributaryGit.Mendix
         public Avalonia.Media.IBrush RowBackground => IsConflict ? ModelConflict.ConflictRowBrush : Avalonia.Media.Brushes.Transparent;
         public double MineOpacity => MineChanged ? 1.0 : 0.45;
         public double TheirsOpacity => TheirsChanged ? 1.0 : 0.45;
+
+        /// <summary>The full values, one entry per line (real line breaks), for the comparison pane.</summary>
+        public List<ModelCompareLine> OriginalLines => Lines(Original, null);
+        public List<ModelCompareLine> MineLines => Lines(Mine, Original);
+        public List<ModelCompareLine> TheirsLines => Lines(Theirs, Original);
+
+        /// <summary>Lines that do not appear in the original are highlighted.</summary>
+        private static List<ModelCompareLine> Lines(string value, string original)
+        {
+            static string[] Split(string s) => (s ?? string.Empty).Replace(" ⏎ ", "\n").Split('\n');
+            var lines = Split(value);
+            var originalSet = original == null ? null : new HashSet<string>(Split(original), StringComparer.Ordinal);
+            return lines.Select(l => new ModelCompareLine
+            {
+                Text = l,
+                IsChanged = originalSet != null && !originalSet.Contains(l),
+            }).ToList();
+        }
+    }
+
+    /// <summary>One line of a property value in the comparison pane.</summary>
+    public sealed class ModelCompareLine
+    {
+        public string Text { get; init; } = string.Empty;
+        public bool IsChanged { get; init; }
+        public Avalonia.Media.IBrush Background => IsChanged ? ModelConflict.ChangedLineBrush : Avalonia.Media.Brushes.Transparent;
     }
 
     /// <summary>A group header in the element list: "Conflict #2 (list order)" or "Accepted changes".</summary>
@@ -163,6 +189,38 @@ namespace TributaryGit.Mendix
                 return string.Join(" ", parts);
             }
         }
+
+        /// <summary>The app and document, to open it (or one of its elements) in Studio Pro.</summary>
+        public string RepoPath { get; set; } = string.Empty;
+        public StudioProTarget Document { get; set; }
+        public string DocumentAsFound { get; set; } = string.Empty;
+
+        /// <summary>The document as Studio Pro's Changes pane lists it (name and module), to mark it resolved there.</summary>
+        public string ChangesPaneItem { get; set; } = string.Empty;
+        public string ChangesPaneModule { get; set; } = string.Empty;
+
+        /// <summary>What double-clicking an element opens: the element when it has a name and exists locally, else the document.</summary>
+        public StudioProTarget TargetFor(ModelConflictElement element)
+        {
+            if (Document == null)
+                return null;
+            if (element == null || element.MineStatus == "Deleted" || string.IsNullOrEmpty(element.Name))
+                return Document;
+            return Document.WithElement(element.Name, DocumentAsFound);
+        }
+
+        /// <summary>The property shown in full in the comparison pane.</summary>
+        public ModelConflictProperty SelectedProperty
+        {
+            get => _selectedProperty;
+            set
+            {
+                if (SetProperty(ref _selectedProperty, value))
+                    OnPropertyChanged(nameof(HasSelectedProperty));
+            }
+        }
+
+        public bool HasSelectedProperty => _selectedProperty != null;
 
         /// <summary>Every changed element (also the ones hidden as purely visual).</summary>
         public IReadOnlyList<ModelConflictElement> AllElements => _all;
@@ -454,6 +512,7 @@ namespace TributaryGit.Mendix
             if (_selectedElement == null)
             {
                 Properties = new();
+                SelectedProperty = null;
                 return;
             }
 
@@ -461,6 +520,7 @@ namespace TributaryGit.Mendix
             if (!_showVisualChanges)
                 props = props.Where(p => !p.IsVisualOnly || p.IsConflict);
             Properties = props.OrderBy(p => p.IsConflict ? 0 : 1).ToList();
+            SelectedProperty = Properties.FirstOrDefault();
         }
 
         internal static string StatusGlyph(string status) => status switch
@@ -479,6 +539,7 @@ namespace TributaryGit.Mendix
             _ => s_modified,
         };
 
+        internal static readonly Avalonia.Media.IBrush ChangedLineBrush = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromArgb(0x45, 0xE8, 0xB9, 0x1E));
         internal static readonly Avalonia.Media.IBrush ResolvedRowBrush = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromArgb(0x30, 0x09, 0xC6, 0x26));
         internal static readonly Avalonia.Media.IBrush ConflictRowBrush = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromArgb(0x30, 0xFF, 0x3B, 0x4F));
         private static readonly Avalonia.Media.IBrush s_added = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(0x2E, 0xC4, 0x4B));
@@ -493,6 +554,7 @@ namespace TributaryGit.Mendix
         private List<object> _items = new();
         private object _selectedItem;
         private ModelConflictElement _selectedElement;
+        private ModelConflictProperty _selectedProperty;
         private List<ModelConflictProperty> _properties = new();
         private bool _showVisualChanges;
         private string _summary = string.Empty;
@@ -548,7 +610,17 @@ namespace TributaryGit.Mendix
                 return null;
 
             var title = $"{MendixProject.FriendlyType(doc.GetString("$Type"))} '{doc.GetString("Name")}'" + (string.IsNullOrEmpty(module) ? string.Empty : $" in {module}");
-            return Compute(baseDoc, mineDoc, theirsDoc, title, mineLabel, theirsLabel, baseBytes, mineBytes, theirsBytes);
+            var view = Compute(baseDoc, mineDoc, theirsDoc, title, mineLabel, theirsLabel, baseBytes, mineBytes, theirsBytes);
+
+            // Double-click opens the document / element in Studio Pro (same targets as the commit diff).
+            var type = doc.GetString("$Type");
+            var name = doc.GetString("Name");
+            view.RepoPath = repo;
+            view.Document = StudioProTarget.ForUnit(type, name, module);
+            view.DocumentAsFound = type == "DomainModels$DomainModel" ? "(Domain model)" : name;
+            view.ChangesPaneItem = StudioProBridge.ChangesPaneName(type, name);
+            view.ChangesPaneModule = module;
+            return view;
         }
 
         /// <summary>Lines up "ancestor → mine" and "ancestor → theirs" per element and per property.</summary>

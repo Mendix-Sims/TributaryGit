@@ -81,6 +81,22 @@ namespace TributaryGit.Tests
         }
 
         [Fact]
+        public void ComparisonPane_ShowsFullValuesWithChangedLinesMarked()
+        {
+            var p = new ModelConflictProperty
+            {
+                Property = "Expression",
+                Original = "$a = 1 ⏎ and ⏎ $b = 2",
+                Mine = "$a = 1 ⏎ and ⏎ $b = 3",
+                Theirs = "$a = 1 ⏎ and ⏎ $b = 2 ⏎ and ⏎ $c = 4",
+            };
+
+            Assert.Equal(["$a = 1", "and", "$b = 2"], p.OriginalLines.Select(l => l.Text));
+            Assert.Equal([false, false, true], p.MineLines.Select(l => l.IsChanged));
+            Assert.Equal([false, false, false, false, true], p.TheirsLines.Select(l => l.IsChanged));
+        }
+
+        [Fact]
         public void LayoutOnlyCollisions_AreNotConflicts()
         {
             var c = View(Page(), Page(x: 10), Page(x: 20));
