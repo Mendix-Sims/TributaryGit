@@ -409,43 +409,48 @@ namespace TributaryGit.Mendix
             var docs = new Dictionary<Guid, BsonDocument>();
             CollectNames(root, names, docs);
 
-            var top = MakeElement(root, null, string.Empty, 0);
+            var top = MakeElement(root, null, string.Empty, 0, docs);
             result.Add(top);
             Walk(root, top, new List<string>(), names, docs, result);
             return result;
         }
 
+        /// <summary>Every identified object first, then their labels - a label may use another object (a property's type, a flow's ends).</summary>
         private static void CollectNames(BsonDocument doc, Dictionary<Guid, string> names, Dictionary<Guid, BsonDocument> docs)
         {
+            CollectDocs(doc, docs);
+            foreach (var (id, d) in docs)
+                names[id] = LabelOf(d, docs);
+        }
+
+        private static void CollectDocs(BsonDocument doc, Dictionary<Guid, BsonDocument> docs)
+        {
             if (doc["$ID"] is Guid id)
-            {
-                names[id] = LabelOf(doc);
                 docs[id] = doc;
-            }
 
             foreach (var kv in doc.Elements)
             {
                 if (kv.Value is BsonDocument child)
-                    CollectNames(child, names, docs);
+                    CollectDocs(child, docs);
                 else if (kv.Value is List<object> list)
                 {
                     foreach (var item in list)
                     {
                         if (item is BsonDocument d)
-                            CollectNames(d, names, docs);
+                            CollectDocs(d, docs);
                     }
                 }
             }
         }
 
-        private static Element MakeElement(BsonDocument doc, Element owner, string arrayKey, int index)
+        private static Element MakeElement(BsonDocument doc, Element owner, string arrayKey, int index, Dictionary<Guid, BsonDocument> docs = null)
         {
             return new Element
             {
                 Id = doc["$ID"] is Guid g ? g : Guid.Empty,
                 Type = doc.GetString("$Type"),
                 Name = doc.GetString("Name"),
-                Label = LabelOf(doc),
+                Label = LabelOf(doc, docs),
                 Owner = owner,
                 ArrayKey = arrayKey,
                 Index = index,
@@ -499,7 +504,7 @@ namespace TributaryGit.Mendix
                                 var isElement = IsElementItem(key, item.GetString("Name"));
                                 if (isElement)
                                 {
-                                    var el = MakeElement(item, current, key, i - start);
+                                    var el = MakeElement(item, current, key, i - start, docs);
                                     result.Add(el);
                                     Walk(item, el, new List<string>(), names, docs, result);
                                 }
@@ -550,7 +555,7 @@ namespace TributaryGit.Mendix
         }
 
         /// <summary>"Data view 'testDataDetailView'", "Create object", "Sequence flow".</summary>
-        private static string LabelOf(BsonDocument doc)
+        private static string LabelOf(BsonDocument doc, Dictionary<Guid, BsonDocument> docs = null)
         {
             var type = doc.GetString("$Type");
             var name = doc.GetString("Name");
@@ -577,8 +582,93 @@ namespace TributaryGit.Mendix
 
             // Buttons: also the caption Studio Pro shows ("Grid action button 'actionButton15' "New"").
             if (type.EndsWith("Button", StringComparison.Ordinal) && ButtonCaption(doc) is { Length: > 0 } text)
-                result += $" \"{text}\"";
+                return result + $" \"{text}\"";
+
+            // Unnamed parts: the most identifying detail there is, so "Widget property type" says which one.
+            if (string.IsNullOrEmpty(name) && UnnamedDetail(doc, type, docs) is { Length: > 0 } extra)
+                result += " " + extra;
             return result;
+        }
+
+        // Fields that identify an unnamed object, best first.
+        private static readonly string[] s_identifyingKeys =
+        [
+            "Caption", "PropertyKey", "Key", "Parameter", "Attribute", "Entity", "Microflow", "Nanoflow", "Page", "Form",
+            "Value", "Text", "Expression", "PrimitiveValue",
+        ];
+
+        /// <summary>"'Data source'", "(Create change 'Activity' → Commit 'Activity')", "'$currentObject/Name'".</summary>
+        private static string UnnamedDetail(BsonDocument doc, string type, Dictionary<Guid, BsonDocument> docs)
+        {
+            static string Quote(string s)
+            {
+                s = s.Replace("\r", "").Replace("\n", " ").Trim();
+                return s.Length == 0 ? null : $"'{(s.Length > 60 ? s[..60] + "…" : s)}'";
+            }
+
+            BsonDocument Target(string key) => doc[key] is Guid g && docs != null && docs.TryGetValue(g, out var t) ? t : null;
+
+            switch (type)
+            {
+                case "CustomWidgets$WidgetPropertyType":
+                    return Quote(First(doc, "Caption", "PropertyKey") ?? string.Empty);
+                case "CustomWidgets$WidgetProperty":
+                    return Target("TypePointer") is { } pt ? Quote(First(pt, "Caption", "PropertyKey") ?? string.Empty) : null;
+            }
+
+            // Flows: where they go from and to.
+            if (type.EndsWith("Flow", StringComparison.Ordinal) && (doc["OriginPointer"] is Guid || doc["DestinationPointer"] is Guid))
+            {
+                var from = Target("OriginPointer") is { } o ? LabelOf(o) : "?";
+                var to = Target("DestinationPointer") is { } d ? LabelOf(d) : "?";
+                return $"({from} → {to})";
+            }
+
+            foreach (var key in s_identifyingKeys)
+            {
+                switch (doc[key])
+                {
+                    case string s when !string.IsNullOrWhiteSpace(s):
+                        return Quote(s);
+                    case BsonDocument texts when TextOf(texts) is { Length: > 0 } t:
+                        return Quote(t);
+                }
+            }
+
+            // Attribute references (client template parameters, columns, ...).
+            if (doc["AttributeRef"] is BsonDocument attr && attr.GetString("Attribute") is { Length: > 0 } a)
+                return Quote(a);
+            return null;
+        }
+
+        private static string First(BsonDocument doc, params string[] keys)
+        {
+            foreach (var k in keys)
+            {
+                if (doc[k] is string s && !string.IsNullOrEmpty(s))
+                    return s;
+            }
+            return null;
+        }
+
+        /// <summary>A translatable text (Texts$Text, or a client template with one): English first, else the first language.</summary>
+        private static string TextOf(BsonDocument text)
+        {
+            if (text["Template"] is BsonDocument template)
+                text = template;
+            if (text["Items"] is not List<object> items)
+                return null;
+            string first = null;
+            foreach (var t in items.OfType<BsonDocument>())
+            {
+                var value = t.GetString("Text");
+                if (string.IsNullOrEmpty(value))
+                    continue;
+                if (t.GetString("LanguageCode") == "en_US")
+                    return value;
+                first ??= value;
+            }
+            return first;
         }
 
         /// <summary>A button's caption: CaptionTemplate › Template (or Caption) › Items, English first, else the first language.</summary>
