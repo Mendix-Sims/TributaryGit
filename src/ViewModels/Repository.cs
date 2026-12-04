@@ -1746,6 +1746,10 @@ namespace TributaryGit.ViewModels
 
         public void AddWorktree()
         {
+            // Studio Pro can't open worktrees; Mendix apps use "Check out in new folder" from the branch menus.
+            if (IsMendix)
+                return;
+
             if (CanCreatePopup())
                 ShowPopup(new AddWorktree(this));
         }
