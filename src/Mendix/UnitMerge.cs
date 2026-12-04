@@ -25,6 +25,9 @@ namespace TributaryGit.Mendix
         /// <summary>For a "list order" conflict: the property that holds the list (e.g. "Widgets", "Values").</summary>
         public string ArrayKey { get; init; } = string.Empty;
 
+        /// <summary>For a "list order" conflict: the $ID of the object that holds the list (the element, or a part of it such as a layout grid column).</summary>
+        public Guid ListHolderId { get; init; }
+
         public override string ToString() => $"{Path} ({Kind})";
     }
 
@@ -103,7 +106,8 @@ namespace TributaryGit.Mendix
                 if (m.Id != t.Id)
                     return Fail("The two versions are different documents.");
 
-                var merger = new Merger(choices);
+                var merger = new Merger(choices) { BaseAll = Index(b, out var pb), MineAll = Index(m, out var pm), TheirsAll = Index(t, out var pt) };
+                merger.FindMoves(pb, pm, pt);
                 MergeSide? rootPrefer = choices.TryGetValue(m.Id, out var whole) ? whole : null;
                 var merged = merger.Docs(b, m, t, Label(m), m.Id, rootPrefer);
                 if (merger.Found.Count > 0)
@@ -257,12 +261,93 @@ namespace TributaryGit.Mendix
             return string.IsNullOrEmpty(name) ? friendly : $"{friendly} '{name}'";
         }
 
+        /// <summary>Every identified object of a document, wherever it sits ($ID → its element), to follow moves between lists.</summary>
+        private static Dictionary<Guid, RawElement> Index(RawDoc doc, out Dictionary<Guid, Guid> parents)
+        {
+            var map = new Dictionary<Guid, RawElement>();
+            var parentOf = new Dictionary<Guid, Guid>();
+            void Walk(RawDoc d, Guid parent)
+            {
+                foreach (var e in d.Elements)
+                {
+                    if (e.Child == null)
+                        continue;
+                    var next = parent;
+                    if (e.Type == 0x03 && e.Child.Id != Guid.Empty)
+                    {
+                        map.TryAdd(e.Child.Id, e);
+                        parentOf.TryAdd(e.Child.Id, parent);
+                        next = e.Child.Id;
+                    }
+                    Walk(e.Child, next);
+                }
+            }
+            if (doc != null)
+                Walk(doc, doc.Id);
+            parents = parentOf;
+            return map;
+        }
+
         private sealed class Merger(IReadOnlyDictionary<Guid, MergeSide> choices)
         {
+            public Dictionary<Guid, RawElement> BaseAll { get; init; } = new();
+            public Dictionary<Guid, RawElement> MineAll { get; init; } = new();
+            public Dictionary<Guid, RawElement> TheirsAll { get; init; } = new();
+
+            // Objects one side moved to another parent while the other side changed them: wherever a subtree is taken
+            // as a whole from the moving side, these are merged instead of copied.
+            private readonly HashSet<Guid> _movedByMineChangedByTheirs = new();
+            private readonly HashSet<Guid> _movedByTheirsChangedByMine = new();
+
+            public void FindMoves(Dictionary<Guid, Guid> pb, Dictionary<Guid, Guid> pm, Dictionary<Guid, Guid> pt)
+            {
+                foreach (var (id, baseParent) in pb)
+                {
+                    if (pm.TryGetValue(id, out var mineParent) && mineParent != baseParent && TheirsAll.TryGetValue(id, out var te) && !RawElement.Same(te, BaseAll[id]))
+                        _movedByMineChangedByTheirs.Add(id);
+                    if (pt.TryGetValue(id, out var theirsParent) && theirsParent != baseParent && MineAll.TryGetValue(id, out var me) && !RawElement.Same(me, BaseAll[id]))
+                        _movedByTheirsChangedByMine.Add(id);
+                }
+            }
+
+            /// <summary>A subtree taken whole from one side, with any element that side moved in (and the other side changed) merged.</summary>
+            private RawElement WithMovedMerged(RawElement e, bool fromMine)
+            {
+                var moved = fromMine ? _movedByMineChangedByTheirs : _movedByTheirsChangedByMine;
+                if (moved.Count == 0 || e?.Child == null || !ContainsAny(e, moved))
+                    return e;
+
+                var rebuilt = new RawDoc(e.Child.IsArray);
+                foreach (var child in e.Child.Elements)
+                {
+                    if (IdOf(child) is { } id && moved.Contains(id))
+                        rebuilt.Elements.Add(Element(Get(BaseAll, id), Get(MineAll, id), Get(TheirsAll, id), $"moved › {id}", child.Name, id, null) ?? child);
+                    else
+                        rebuilt.Elements.Add(child.Child != null ? WithMovedMerged(child, fromMine) : child);
+                }
+                return RawElement.WithChild(e, rebuilt);
+            }
+
+            private static bool ContainsAny(RawElement e, HashSet<Guid> ids)
+            {
+                if (e?.Child == null)
+                    return false;
+                foreach (var c in e.Child.Elements)
+                {
+                    if (IdOf(c) is { } id && ids.Contains(id))
+                        return true;
+                    if (ContainsAny(c, ids))
+                        return true;
+                }
+                return false;
+            }
+
+            private static RawElement Get(Dictionary<Guid, RawElement> d, Guid id) => d.TryGetValue(id, out var e) ? e : null;
+
             public List<UnitConflict> Found { get; } = new();
 
-            private void Conflict(Guid elementId, string path, string kind, string arrayKey = "") =>
-                Found.Add(new UnitConflict { ElementId = elementId, Path = path, Kind = kind, ArrayKey = arrayKey });
+            private void Conflict(Guid elementId, string path, string kind, string arrayKey = "", Guid holderId = default) =>
+                Found.Add(new UnitConflict { ElementId = elementId, Path = path, Kind = kind, ArrayKey = arrayKey, ListHolderId = holderId });
 
             public RawDoc Docs(RawDoc b, RawDoc m, RawDoc t, string path, Guid elementId, MergeSide? prefer)
             {
@@ -276,7 +361,7 @@ namespace TributaryGit.Mendix
 
                 foreach (var key in keys)
                 {
-                    var merged = Element(b?.Find(key), m.Find(key), t.Find(key), $"{path} › {key}", key, elementId, prefer);
+                    var merged = Element(b?.Find(key), m.Find(key), t.Find(key), $"{path} › {key}", key, elementId, prefer, m.Id);
                     if (merged != null)
                         result.Elements.Add(merged);
                 }
@@ -284,7 +369,7 @@ namespace TributaryGit.Mendix
             }
 
             /// <summary>The merged element, or null when it is (correctly) absent from the result.</summary>
-            public RawElement Element(RawElement b, RawElement m, RawElement t, string path, string key, Guid elementId, MergeSide? prefer)
+            public RawElement Element(RawElement b, RawElement m, RawElement t, string path, string key, Guid elementId, MergeSide? prefer, Guid holderId = default)
             {
                 // A choice on this element starts (or replaces) a preference for everything that belongs to it.
                 var id = IdOf(m) ?? IdOf(t) ?? IdOf(b);
@@ -304,7 +389,7 @@ namespace TributaryGit.Mendix
                         return RawElement.WithChild(pe, Docs(b?.Type == 0x03 && SameObject(b.Child, pe.Child) ? b.Child : null, m.Child, t.Child, path, elementId, p));
                     if (pe.Type == 0x04)
                     {
-                        var arr = Arrays(b?.Type == 0x04 ? b.Child : null, m.Child, t.Child, path, key, elementId, p);
+                        var arr = Arrays(b?.Type == 0x04 ? b.Child : null, m.Child, t.Child, path, key, elementId, p, holderId);
                         return arr == null ? pe : RawElement.WithChild(pe, arr);
                     }
                     return pe;
@@ -313,9 +398,9 @@ namespace TributaryGit.Mendix
                 // Taking one side as a whole is only right when no element inside it was resolved the other way.
                 var descend = choices.Count > 0 && (ContainsChoice(m) || ContainsChoice(t));
                 if (!descend && RawElement.Same(m, b))
-                    return t;
+                    return WithMovedMerged(t, fromMine: false);
                 if (!descend && RawElement.Same(t, b))
-                    return m;
+                    return WithMovedMerged(m, fromMine: true);
 
                 // Deleted on one side: accepted when the other side changed nothing but its layout.
                 if ((m == null || t == null) && b != null)
@@ -334,7 +419,7 @@ namespace TributaryGit.Mendix
 
                     if (m.Type == 0x04)
                     {
-                        var arr = Arrays(b?.Child, m.Child, t.Child, path, key, elementId, null);
+                        var arr = Arrays(b?.Child, m.Child, t.Child, path, key, elementId, null, holderId);
                         return arr == null ? m : RawElement.WithChild(m, arr);
                     }
                 }
@@ -363,7 +448,7 @@ namespace TributaryGit.Mendix
             }
 
             /// <summary>Lists of identified items ($ID): merged by identity.</summary>
-            private RawDoc Arrays(RawDoc b, RawDoc m, RawDoc t, string path, string arrayKey, Guid elementId, MergeSide? prefer)
+            private RawDoc Arrays(RawDoc b, RawDoc m, RawDoc t, string path, string arrayKey, Guid elementId, MergeSide? prefer, Guid holderId = default)
             {
                 b ??= new RawDoc(true);
                 if (!b.AllItemsIdentified || !m.AllItemsIdentified || !t.AllItemsIdentified)
@@ -449,7 +534,7 @@ namespace TributaryGit.Mendix
                 // Both sides changed the sequence of an ordered list (added, removed or moved items) in different ways.
                 if (!s_unorderedArrays.Contains(arrayKey) && !om.SequenceEqual(ob) && !ot.SequenceEqual(ob) && !om.SequenceEqual(ot))
                 {
-                    Conflict(elementId, path, "list order", arrayKey);
+                    Conflict(elementId, path, "list order", arrayKey, holderId);
                     return null;
                 }
 
@@ -465,16 +550,45 @@ namespace TributaryGit.Mendix
                     (skeleton, other) = (m, t);
                 else
                 {
-                    Conflict(elementId, path, "list order", arrayKey);
+                    Conflict(elementId, path, "list order", arrayKey, holderId);
                     return null;
                 }
 
                 var skeletonIds = skeleton == m ? mi : ti;
                 var otherIds = other == m ? mi : ti;
 
+                // Moves between lists: an item one side has here and the other side has elsewhere. The side that moved it
+                // decides where it goes; its content merges from wherever each version is.
+                RawElement MergedAcrossLists(RawElement e) =>
+                    Element(Get(BaseAll, e.Child.Id), Get(MineAll, e.Child.Id), Get(TheirsAll, e.Child.Id), ItemPath(e), arrayKey, ItemOwner(e), ItemPrefer(e));
+
+                // True when the item is a move and was handled (dropped here, or placed here with merged content).
+                bool HandleMove(Guid id, RawElement e, bool mineHasItHere, Action<RawElement> place)
+                {
+                    var absentGlobal = mineHasItHere ? TheirsAll : MineAll;
+                    if (!absentGlobal.ContainsKey(id))
+                        return false; // really deleted on that side
+                    if (bi.ContainsKey(id))
+                        return true;  // the other side moved it away from here: it goes where that side put it
+                    if (BaseAll.ContainsKey(id))
+                    {
+                        // This side moved it here from elsewhere: place it, merged with the other side's changes.
+                        var merged = MergedAcrossLists(e);
+                        if (merged != null)
+                            place(merged);
+                        return true;
+                    }
+                    return false;     // added on both sides in different lists: the duplicate check catches it
+                }
+
                 foreach (var e in skeleton.Items)
                 {
                     var id = e.Child.Id;
+                    var mHere = mi.ContainsKey(id);
+                    var tHere = ti.ContainsKey(id);
+                    if (mHere != tHere && HandleMove(id, e, mHere, x => { order.Add(id); items[id] = x; }))
+                        continue;
+
                     var merged = Element(Get(bi, id), Get(mi, id), Get(ti, id), ItemPath(e), arrayKey, ItemOwner(e), ItemPrefer(e));
                     if (merged == null)
                         continue;
@@ -492,6 +606,9 @@ namespace TributaryGit.Mendix
 
                     var e = otherIds[id];
                     var eb = Get(bi, id);
+                    var index = i;
+                    if (HandleMove(id, e, other == m, x => InsertAfterPredecessor(otherOrder, index, id, x)))
+                        continue;
                     if (choices.TryGetValue(id, out var own))
                     {
                         if ((own == MergeSide.Mine) != (other == m))
@@ -505,7 +622,8 @@ namespace TributaryGit.Mendix
                         continue;
                     }
 
-                    InsertAfterPredecessor(otherOrder, i, id, e);
+                    // Added on the other side only: taken as is, except for elements it moved in that this side changed.
+                    InsertAfterPredecessor(otherOrder, i, id, WithMovedMerged(e, fromMine: other == m));
                 }
 
                 foreach (var id in order)

@@ -169,7 +169,8 @@ namespace TributaryGit.Tests
             var c = ModelConflict.Compute(BsonDocument.Parse(b), BsonDocument.Parse(mine), BsonDocument.Parse(theirs), "Page", "Local branch", "Server", b, mine, theirs);
             var group = Assert.Single(c.Groups);
             Assert.Equal(gridId, group.Target.Id);
-            var list = Assert.Single(group.Target.AllProperties, p => p.Property == "New buttons");
+            var list = Assert.Single(group.Target.AllProperties, p => p.Property.EndsWith("New buttons", StringComparison.Ordinal));
+            Assert.Equal("Grid control bar › New buttons", list.Property);
             Assert.Contains("1. Grid action button 'New'", list.Original);
             Assert.Contains("3. Grid action button 'View'", list.Mine);
             Assert.Contains("+. Grid action button 'History'", list.Theirs);

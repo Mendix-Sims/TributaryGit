@@ -36,6 +36,18 @@ namespace TributaryGit.Mendix
         public double MineOpacity => MineChanged ? 1.0 : 0.45;
         public double TheirsOpacity => TheirsChanged ? 1.0 : 0.45;
 
+        internal ModelConflictProperty WithName(string name) => new()
+        {
+            Property = name,
+            Original = Original,
+            Mine = Mine,
+            Theirs = Theirs,
+            MineChanged = MineChanged,
+            TheirsChanged = TheirsChanged,
+            IsVisualOnly = IsVisualOnly,
+            Verdict = Verdict,
+        };
+
         /// <summary>The full values, one entry per line (real line breaks), for the comparison pane.</summary>
         public List<ModelCompareLine> OriginalLines => Lines(Original, null);
         public List<ModelCompareLine> MineLines => Lines(Mine, Original);
@@ -684,8 +696,13 @@ namespace TributaryGit.Mendix
                 foreach (var c in conflicts.Where(c => c.Kind == "list order" && !string.IsNullOrEmpty(c.ArrayKey)))
                 {
                     var target = result.FirstOrDefault(e => e.Id == c.ElementId);
-                    if (target != null && target.AllProperties.All(p => p.Property != ListPropertyName(c.ArrayKey)))
-                        target.AllProperties.Insert(0, ListProperty(c, baseDoc, mineDoc, theirsDoc, labels));
+                    if (target == null)
+                        continue;
+                    var property = ListProperty(c, baseDoc, mineDoc, theirsDoc, labels);
+                    var name = property.Property;
+                    for (var n = 2; target.AllProperties.Any(p => p.Property == name); n++)
+                        name = $"{property.Property} #{n}";
+                    target.AllProperties.Insert(0, name == property.Property ? property : property.WithName(name));
                 }
             }
 
@@ -716,9 +733,13 @@ namespace TributaryGit.Mendix
         /// </summary>
         private static ModelConflictProperty ListProperty(UnitConflict c, BsonDocument b, BsonDocument m, BsonDocument t, Dictionary<Guid, string> labels)
         {
+            // The object that holds the list: recorded by the merge engine, else searched in the element's parts.
+            BsonDocument Holder(BsonDocument root) =>
+                (c.ListHolderId != Guid.Empty ? FindById(root, c.ListHolderId) : null) ?? ListHolder(FindById(root, c.ElementId), c.ArrayKey);
+
             List<Guid> Items(BsonDocument root)
             {
-                if (ListHolder(FindById(root, c.ElementId), c.ArrayKey)?[c.ArrayKey] is List<object> list)
+                if (Holder(root)?[c.ArrayKey] is List<object> list)
                     return list.OfType<BsonDocument>().Select(d => d["$ID"] is Guid g ? g : Guid.Empty).ToList();
                 return new List<Guid>();
             }
@@ -738,9 +759,14 @@ namespace TributaryGit.Mendix
                 return string.Join("\n", lines);
             }
 
+            // "Widgets" on the element itself; "Layout grid column › Widgets" when a part of it holds the list.
+            var propertyName = ListPropertyName(c.ArrayKey);
+            if (c.ListHolderId != Guid.Empty && c.ListHolderId != c.ElementId && labels.TryGetValue(c.ListHolderId, out var holderLabel))
+                propertyName = $"{holderLabel} › {propertyName}";
+
             return new ModelConflictProperty
             {
-                Property = ListPropertyName(c.ArrayKey),
+                Property = propertyName,
                 Original = Render(ib, true),
                 Mine = Render(Items(m), false),
                 Theirs = Render(Items(t), false),

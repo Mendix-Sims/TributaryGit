@@ -214,6 +214,67 @@ namespace TributaryGit.Tests
             Assert.Equal(MergeSide.Mine, a.Choice);
         }
 
+        private static readonly Guid GridId = Guid.Parse("7a0c4d7e-2222-4a5b-9c3d-0000000000f1");
+        private static readonly Guid BoxA = Guid.Parse("7a0c4d7e-2222-4a5b-9c3d-0000000000f2");
+        private static readonly Guid BoxB = Guid.Parse("7a0c4d7e-2222-4a5b-9c3d-0000000000f3");
+
+        /// <summary>Page with containers; <paramref name="gridIn"/> says which one holds the grid (null = none).</summary>
+        private static byte[] Moves(Guid? gridIn, string gridClass, bool withB)
+        {
+            Bson Grid() => Bson.Element("Forms$DataGrid", GridId, "dataGrid2_1").Str("Class", gridClass);
+            Bson Box(Guid id, string name) => Bson.Element("Forms$DivContainer", id, name).Arr("Widgets", gridIn == id ? [Grid()] : []);
+            var widgets = new List<Bson> { Box(BoxA, "layoutGrid4") };
+            if (withB)
+                widgets.Add(Box(BoxB, "customDataGrid2_1"));
+            return Bson.Element("Forms$Page", PageId, "P").Arr("Widgets", widgets.ToArray()).ToBytes();
+        }
+
+        private static (string Parent, string Class) WhereIsGrid(byte[] page)
+        {
+            foreach (var box in ((List<object>)BsonDocument.Parse(page)["Widgets"]).OfType<BsonDocument>())
+            {
+                var grid = ((List<object>)box["Widgets"]).OfType<BsonDocument>().FirstOrDefault();
+                if (grid != null)
+                    return (box.GetString("Name"), grid.GetString("Class"));
+            }
+            return (null, null);
+        }
+
+        [Fact]
+        public void MovedIntoANewContainer_ChangedOnTheOtherSide_KeepsBoth()
+        {
+            // Local moves the grid into a container it adds; Server changes the grid where it was.
+            var r = UnitMerge.Merge(Moves(BoxA, "x", false), Moves(BoxB, "x", true), Moves(BoxA, "server", false));
+            Assert.True(r.Success, r.Message + string.Join("; ", r.Conflicts));
+            Assert.Equal(("customDataGrid2_1", "server"), WhereIsGrid(r.Merged));
+        }
+
+        [Fact]
+        public void MovedBetweenExistingLists_ChangedOnTheOtherSide_KeepsBoth()
+        {
+            var r = UnitMerge.Merge(Moves(BoxA, "x", true), Moves(BoxA, "server", true), Moves(BoxB, "x", true));
+            Assert.True(r.Success, r.Message + string.Join("; ", r.Conflicts));
+            Assert.Equal(("customDataGrid2_1", "server"), WhereIsGrid(r.Merged));
+        }
+
+        [Fact]
+        public void MovedToDifferentPlacesOnBothSides_IsNotMergedSilently()
+        {
+            var b = Bson.Element("Forms$Page", PageId, "P").Arr("Widgets",
+                Bson.Element("Forms$DivContainer", BoxA, "a").Arr("Widgets", Bson.Element("Forms$DataGrid", GridId, "g")),
+                Bson.Element("Forms$DivContainer", BoxB, "b").Arr("Widgets"),
+                Bson.Element("Forms$DivContainer", C, "c").Arr("Widgets")).ToBytes();
+            var m = Bson.Element("Forms$Page", PageId, "P").Arr("Widgets",
+                Bson.Element("Forms$DivContainer", BoxA, "a").Arr("Widgets"),
+                Bson.Element("Forms$DivContainer", BoxB, "b").Arr("Widgets", Bson.Element("Forms$DataGrid", GridId, "g")),
+                Bson.Element("Forms$DivContainer", C, "c").Arr("Widgets")).ToBytes();
+            var t = Bson.Element("Forms$Page", PageId, "P").Arr("Widgets",
+                Bson.Element("Forms$DivContainer", BoxA, "a").Arr("Widgets"),
+                Bson.Element("Forms$DivContainer", BoxB, "b").Arr("Widgets"),
+                Bson.Element("Forms$DivContainer", C, "c").Arr("Widgets", Bson.Element("Forms$DataGrid", GridId, "g"))).ToBytes();
+            Assert.False(UnitMerge.Merge(b, m, t).Success);
+        }
+
         [Fact]
         public void ReorderedOnBothSidesDifferently_Fails()
         {
@@ -476,11 +537,7 @@ namespace TributaryGit.Tests
             var parts = spec.Split('|');
             byte[] b, m, t;
             using (var reader = new BlobReader(parts[0]))
-            {
-                b = reader.Read($":1:{parts[1]}");
-                m = reader.Read($":2:{parts[1]}");
-                t = reader.Read($":3:{parts[1]}");
-            }
+                (b, m, t) = ModelMergeSides.ReadThree(parts[0], reader, parts[1]);
 
             var r = UnitMerge.Merge(b, m, t);
             _output.WriteLine(r.Message);
