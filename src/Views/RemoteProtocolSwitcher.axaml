@@ -5,7 +5,7 @@
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="TributaryGit.Views.RemoteProtocolSwitcher"
              x:Name="ThisControl">
-  <Button Classes="icon_button" Click="OnOpenDropdownMenu">
+  <Button ToolTip.Tip="Switch the URL protocol (HTTPS or SSH)" Classes="icon_button" Click="OnOpenDropdownMenu">
     <StackPanel Orientation="Horizontal">
       <TextBlock FontSize="12"
                  Text="{Binding #ThisControl.ActiveProtocol, Mode=OneWay}"

@@ -20,7 +20,7 @@
                 Margin="0,16,0,0"
                 HorizontalAlignment="Center"
                 Content="{DynamicResource Text.File.HexViewer}"
-                Click="OnOpenBinaryFileViewer"/>
+                Click="OnOpenBinaryFileViewer" ToolTip.Tip="View this binary file as hexadecimal bytes"/>
       </StackPanel>
     </DataTemplate>
 

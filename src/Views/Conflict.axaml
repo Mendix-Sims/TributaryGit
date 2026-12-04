@@ -99,19 +99,20 @@
         </Border>
 
         <StackPanel Margin="0,8,0,0" Orientation="Horizontal" HorizontalAlignment="Center">
-          <Button Classes="flat" Margin="0,0,0,0" Click="OnUseTheirs">
+          <Button Classes="flat" Margin="0,0,0,0" Click="OnUseTheirs" ToolTip.Tip="Resolve the file with the incoming version">
             <StackPanel Orientation="Horizontal">
               <Path Width="12" Height="12" Data="{StaticResource Icons.Incoming}"/>
               <TextBlock Margin="6,0,0,0" Text="{DynamicResource Text.WorkingCopy.Conflicts.UseTheirs}" VerticalAlignment="Center"/>
             </StackPanel>
           </Button>
-          <Button Classes="flat" Margin="8,0,0,0" Click="OnUseMine">
+          <Button Classes="flat" Margin="8,0,0,0" Click="OnUseMine" ToolTip.Tip="Resolve the file with your current branch&apos;s version">
             <StackPanel Orientation="Horizontal">
               <Path Width="12" Height="12" Data="{StaticResource Icons.Local}"/>
               <TextBlock Margin="6,0,0,0" Text="{DynamicResource Text.WorkingCopy.Conflicts.UseMine}" VerticalAlignment="Center"/>
             </StackPanel>
           </Button>
           <SplitButton Height="28"
+                       ToolTip.Tip="Resolve the conflicts in the merge editor; the arrow offers an external tool"
                        Margin="8,0,0,0" Padding="8,0"
                        Click="OnMerge"
                        IsVisible="{Binding State, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:ConflictFileState.UnmergedText}}">
@@ -251,13 +252,13 @@
 
               <!-- interactive merge -->
               <StackPanel Orientation="Horizontal" IsVisible="{Binding ModelView.IsInteractive}">
-                <Button Classes="flat" Padding="8,2" Click="OnResolveSelectedMine" IsEnabled="{Binding ModelView.CanResolveSelected}">
+                <Button Classes="flat" Padding="8,2" Click="OnResolveSelectedMine" IsEnabled="{Binding ModelView.CanResolveSelected}" ToolTip.Tip="Resolve the selected conflict with the Local branch version">
                   <StackPanel Orientation="Horizontal">
                     <Path Width="12" Height="12" Data="{StaticResource Icons.Local}"/>
                     <TextBlock Margin="6,0,0,0" Text="Resolve conflict using Local branch"/>
                   </StackPanel>
                 </Button>
-                <Button Classes="flat" Margin="6,0,0,0" Padding="8,2" Click="OnResolveSelectedTheirs" IsEnabled="{Binding ModelView.CanResolveSelected}">
+                <Button Classes="flat" Margin="6,0,0,0" Padding="8,2" Click="OnResolveSelectedTheirs" IsEnabled="{Binding ModelView.CanResolveSelected}" ToolTip.Tip="Resolve the selected conflict with the incoming (Server) version">
                   <StackPanel Orientation="Horizontal">
                     <Path Width="12" Height="12" Data="{StaticResource Icons.Incoming}"/>
                     <TextBlock Margin="6,0,0,0">
@@ -273,7 +274,7 @@
                     <TextBlock Margin="6,0,0,0" Text="Accept and Exit"/>
                   </StackPanel>
                 </Button>
-                <Button Classes="flat" Margin="6,0,0,0" Padding="8,2" Click="OnCancelInteractive">
+                <Button Classes="flat" Margin="6,0,0,0" Padding="8,2" Click="OnCancelInteractive" ToolTip.Tip="Leave the interactive merge and discard your choices">
                   <StackPanel Orientation="Horizontal">
                     <Rectangle Width="10" Height="10" Stroke="#F04F4F" StrokeThickness="1.5"/>
                     <TextBlock Margin="6,0,0,0" Text="Cancel"/>

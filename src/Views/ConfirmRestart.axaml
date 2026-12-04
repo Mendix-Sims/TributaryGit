@@ -39,7 +39,7 @@
         <TextBlock Text="{DynamicResource Text.ConfirmRestart.Message}"/>
       </Border>
 
-      <Button Classes="flat primary"
+      <Button ToolTip.Tip="Restart the app now to apply the changes (Enter)" Classes="flat primary"
               Width="80"
               Margin="0,16,0,0"
               Content="{DynamicResource Text.Sure}"

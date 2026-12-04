@@ -84,11 +84,11 @@
           <Rectangle Grid.Row="1" Height="1" Fill="{DynamicResource Brush.Border2}" HorizontalAlignment="Stretch" VerticalAlignment="Bottom"/>
 
           <StackPanel Grid.Row="2" Orientation="Horizontal" Background="{DynamicResource Brush.ToolBar}">
-            <Button Classes="icon_button" Click="OnAddNewKey">
+            <Button ToolTip.Tip="Add a new SSH key" Classes="icon_button" Click="OnAddNewKey">
               <Path Width="14" Height="14" Data="{StaticResource Icons.Plus}"/>
             </Button>
 
-            <Button Classes="icon_button" Click="OnDeleteSelectedKey">
+            <Button ToolTip.Tip="Delete the selected SSH key" Classes="icon_button" Click="OnDeleteSelectedKey">
               <Path Width="14" Height="14" Data="{StaticResource Icons.Minus}"/>
             </Button>
           </StackPanel>
@@ -256,14 +256,14 @@
                                 Height="32"
                                 Orientation="Horizontal"
                                 HorizontalAlignment="Right">
-                      <Button Classes="flat primary"
+                      <Button ToolTip.Tip="Generate the new SSH key" Classes="flat primary"
                               Width="100" Height="28"
                               Padding="0"
                               HorizontalContentAlignment="Center"
                               VerticalContentAlignment="Center"
                               Content="{DynamicResource Text.SSHKeyHelper.Generator.Start}"
                               Click="OnGenerateKey"/>
-                      <Button Classes="flat"
+                      <Button ToolTip.Tip="Close without making changes" Classes="flat"
                               Width="100" Height="28"
                               Margin="8,0,0,0"
                               Padding="0"

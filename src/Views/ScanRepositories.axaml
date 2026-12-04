@@ -52,7 +52,7 @@
                Text="{Binding CustomDir, Mode=TwoWay}"
                IsVisible="{Binding UseCustomDir, Mode=OneWay}">
         <TextBox.InnerRightContent>
-          <Button Classes="icon_button" Width="30" Height="30" Click="OnSelectRootDir">
+          <Button ToolTip.Tip="Browse for the folder to scan" Classes="icon_button" Width="30" Height="30" Click="OnSelectRootDir">
             <Path Data="{StaticResource Icons.Folder.Open}" Fill="{DynamicResource Brush.FG1}"/>
           </Button>
         </TextBox.InnerRightContent>

@@ -198,7 +198,7 @@
                                  ToolTip.Tip="{Binding Head}"/>
                     </StackPanel>
 
-                    <Button Grid.Column="1" Classes="flat" FontWeight="Regular" BorderThickness="0" Content="{DynamicResource Text.Repository.Skip}" Padding="8,2" Click="OnSkipInProgress"/>
+                    <Button ToolTip.Tip="Skip the current commit and continue the cherry-pick" Grid.Column="1" Classes="flat" FontWeight="Regular" BorderThickness="0" Content="{DynamicResource Text.Repository.Skip}" Padding="8,2" Click="OnSkipInProgress"/>
                   </Grid>
                 </DataTemplate>
 
@@ -218,7 +218,7 @@
                                  ToolTip.Tip="{Binding StoppedAt}" />
                     </StackPanel>
 
-                    <Button Grid.Column="1" Classes="flat" FontWeight="Regular" BorderThickness="0"
+                    <Button ToolTip.Tip="Skip the current commit and continue the rebase" Grid.Column="1" Classes="flat" FontWeight="Regular" BorderThickness="0"
                             Content="{DynamicResource Text.Repository.Skip}" Padding="8,2" Click="OnSkipInProgress"
                             IsVisible="{Binding StoppedAt, Converter={x:Static ObjectConverters.IsNotNull}}" />
                   </Grid>
@@ -237,7 +237,7 @@
                                  ToolTip.Tip="{Binding Head}"/>
                     </StackPanel>
 
-                    <Button Grid.Column="1" Classes="flat" FontWeight="Regular" BorderThickness="0" Content="{DynamicResource Text.Repository.Skip}" Padding="8,2" Click="OnSkipInProgress"/>
+                    <Button ToolTip.Tip="Skip the current commit and continue the revert" Grid.Column="1" Classes="flat" FontWeight="Regular" BorderThickness="0" Content="{DynamicResource Text.Repository.Skip}" Padding="8,2" Click="OnSkipInProgress"/>
                   </Grid>
                 </DataTemplate>
 
@@ -262,7 +262,7 @@
                                  Text="{Binding Progress, Mode=OneWay}"/>
                     </StackPanel>
 
-                    <Button Grid.Column="1" Classes="flat" FontWeight="Regular" BorderThickness="0"
+                    <Button ToolTip.Tip="Skip the current patch and continue applying" Grid.Column="1" Classes="flat" FontWeight="Regular" BorderThickness="0"
                             Content="{DynamicResource Text.Repository.Skip}" Padding="8,2" Click="OnSkipInProgress"
                             IsVisible="{Binding CanSkip}" />
                   </Grid>
@@ -291,7 +291,7 @@
                     ToolTip.Tip="Go to the first conflict that still needs resolving"
                     IsVisible="{Binding WorkingCopy.HasUnsolvedConflicts, FallbackValue=False}"/>
 
-            <Button Grid.Column="3"
+            <Button ToolTip.Tip="Cancel the operation and restore the previous state" Grid.Column="3"
                     Classes="flat"
                     FontWeight="Regular"
                     BorderThickness="0"
@@ -312,7 +312,7 @@
             <Grid Grid.Column="0" RowDefinitions="Auto,*" IsVisible="{Binding #ThisControl.IsNormalSidebarVisible, Mode=OneWay}">
               <Grid Grid.Row="0" ColumnDefinitions="Auto,*">
                 <!-- Hide Sidebar -->
-                <ToggleButton Grid.Column="0"
+                <ToggleButton ToolTip.Tip="Show or hide the sidebar" Grid.Column="0"
                               Classes="sidebar_expander"
                               Width="32"
                               Margin="0,6,0,0"
@@ -339,7 +339,7 @@
                   </TextBox.InnerLeftContent>
 
                   <TextBox.InnerRightContent>
-                    <Button Classes="icon_button"
+                    <Button ToolTip.Tip="Clear the search filter" Classes="icon_button"
                             Focusable="False"
                             Width="16"
                             Margin="0,0,6,0"
@@ -358,7 +358,7 @@
               <Grid Grid.Row="1" x:Name="LeftSidebarGroups" Margin="0,4,0,0" RowDefinitions="Auto,Auto,28,Auto,28,Auto,28,Auto,28,Auto,28,Auto" SizeChanged="OnLeftSidebarSizeChanged">
                 <!-- Pinned Branches -->
                 <ToggleButton Grid.Row="0" Classes="group_expander"
-                              IsChecked="{Binding IsPinnedBranchGroupExpanded, Mode=TwoWay}"
+                              IsChecked="{Binding IsPinnedBranchGroupExpanded, Mode=TwoWay}" ToolTip.Tip="Show or hide the pinned branches"
                               IsVisible="{Binding HasPinnedBranches}">
                   <Grid ColumnDefinitions="16,*">
                     <Path Grid.Column="0" Width="11" Height="11" HorizontalAlignment="Left" Data="{StaticResource Icons.Pin}" Fill="{DynamicResource Brush.FG2}"/>
@@ -379,7 +379,7 @@
                               SearchRequested="OnToggleSidebarFilter"/>
 
                 <!-- Local Branches -->
-                <ToggleButton Grid.Row="2" Classes="group_expander" IsChecked="{Binding IsLocalBranchGroupExpanded, Mode=TwoWay}">
+                <ToggleButton Grid.Row="2" Classes="group_expander" IsChecked="{Binding IsLocalBranchGroupExpanded, Mode=TwoWay}" ToolTip.Tip="Show or hide the local branches">
                   <Grid ColumnDefinitions="16,*,Auto">
                     <Path Grid.Column="0" Width="11" Height="11" HorizontalAlignment="Left" Data="{StaticResource Icons.Local}" Fill="{DynamicResource Brush.FG2}"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
@@ -415,7 +415,7 @@
                               SearchRequested="OnToggleSidebarFilter"/>
 
                 <!-- Remotes -->
-                <ToggleButton Grid.Row="4" Classes="group_expander" IsChecked="{Binding IsRemoteGroupExpanded, Mode=TwoWay}">
+                <ToggleButton Grid.Row="4" Classes="group_expander" IsChecked="{Binding IsRemoteGroupExpanded, Mode=TwoWay}" ToolTip.Tip="Show or hide the remotes and their branches">
                   <Grid ColumnDefinitions="16,*,Auto,Auto">
                     <Path Grid.Column="0" Width="11" Height="11" HorizontalAlignment="Left" Data="{StaticResource Icons.Remotes}" Fill="{DynamicResource Brush.FG2}"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
@@ -460,7 +460,7 @@
                               SearchRequested="OnToggleSidebarFilter"/>
 
                 <!-- Tags -->
-                <ToggleButton Grid.Row="6" Classes="group_expander" IsChecked="{Binding IsTagGroupExpanded, Mode=TwoWay}">
+                <ToggleButton Grid.Row="6" Classes="group_expander" IsChecked="{Binding IsTagGroupExpanded, Mode=TwoWay}" ToolTip.Tip="Show or hide the tags">
                   <Grid ColumnDefinitions="16,*,Auto,Auto,Auto">
                     <Path Grid.Column="0" Width="11" Height="11" Margin="0,1,0,0" HorizontalAlignment="Left" Data="{StaticResource Icons.Tags}" Fill="{DynamicResource Brush.FG2}"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
@@ -523,7 +523,7 @@
                             SearchRequested="OnToggleSidebarFilter"/>
 
                 <!-- Submodules -->
-                <ToggleButton Grid.Row="8" Classes="group_expander" IsChecked="{Binding IsSubmoduleGroupExpanded, Mode=TwoWay}">
+                <ToggleButton Grid.Row="8" Classes="group_expander" IsChecked="{Binding IsSubmoduleGroupExpanded, Mode=TwoWay}" ToolTip.Tip="Show or hide the submodules">
                   <Grid ColumnDefinitions="16,*,Auto,Auto,Auto">
                     <Path Grid.Column="0" Width="11" Height="11" HorizontalAlignment="Left" Data="{StaticResource Icons.Submodules}" Fill="{DynamicResource Brush.FG2}"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
@@ -583,7 +583,7 @@
                                   SearchRequested="OnToggleSidebarFilter"/>
 
                 <!-- Worktrees -->
-                <ToggleButton Grid.Row="10" Classes="group_expander" IsChecked="{Binding IsWorktreeGroupExpanded, Mode=TwoWay}">
+                <ToggleButton Grid.Row="10" Classes="group_expander" IsChecked="{Binding IsWorktreeGroupExpanded, Mode=TwoWay}" ToolTip.Tip="Show or hide the worktrees">
                   <Grid ColumnDefinitions="16,*,Auto,Auto">
                     <Path Grid.Column="0" Width="11" Height="11" HorizontalAlignment="Left" Data="{StaticResource Icons.Worktrees}" Fill="{DynamicResource Brush.FG2}"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
@@ -781,7 +781,7 @@
                                    Margin="4,0"
                                    IsVisible="{Binding IsBisectCommandRunning}"/>
 
-                    <Button Grid.Column="2"
+                    <Button ToolTip.Tip="Mark the current commit as bad" Grid.Column="2"
                             Classes="flat"
                             Margin="4,0"
                             FontWeight="Regular"
@@ -797,7 +797,7 @@
                         </MultiBinding>
                       </Button.IsEnabled>
                     </Button>
-                    <Button Grid.Column="3"
+                    <Button ToolTip.Tip="Mark the current commit as good" Grid.Column="3"
                             Classes="flat"
                             Margin="4,0"
                             FontWeight="Regular"
@@ -814,7 +814,7 @@
                         </MultiBinding>
                       </Button.IsEnabled>
                     </Button>
-                    <Button Grid.Column="4"
+                    <Button ToolTip.Tip="Skip the current commit and test another one" Grid.Column="4"
                             Classes="flat"
                             Margin="4,0"
                             FontWeight="Regular"
@@ -825,7 +825,7 @@
                             Padding="8,2"
                             Click="OnBisectCommand"
                             Tag="skip"/>
-                    <Button Grid.Column="5"
+                    <Button ToolTip.Tip="Stop bisecting and return to the original branch" Grid.Column="5"
                             Classes="flat"
                             Margin="4,0"
                             FontWeight="Regular"
@@ -891,7 +891,7 @@
                                            Margin="4,0,8,0"
                                            TextTrimming="CharacterEllipsis"/>
 
-                                <Button Grid.Column="2" Classes="icon_button" VerticalAlignment="Center" Margin="0" Padding="0" Click="OnRemoveSelectedHistoryFilter">
+                                <Button ToolTip.Tip="Remove this filter" Grid.Column="2" Classes="icon_button" VerticalAlignment="Center" Margin="0" Padding="0" Click="OnRemoveSelectedHistoryFilter">
                                   <Path Width="8" Height="8" Data="{StaticResource Icons.Close}"/>
                                 </Button>
                               </Grid>
@@ -910,7 +910,7 @@
                         </TextBlock>
                       </Border>
 
-                      <ToggleButton Grid.Column="2"
+                      <ToggleButton ToolTip.Tip="Show or hide the active commit filters" Grid.Column="2"
                                     Classes="filter_expander"
                                     Width="20"
                                     Margin="16,0,0,0"

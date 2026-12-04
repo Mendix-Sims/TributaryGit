@@ -134,6 +134,7 @@
 
     <Grid Grid.Row="2" Margin="0,0,0,8">
       <Button Classes="flat primary"
+              ToolTip.Tip="Delete all command logs"
               Content="{DynamicResource Text.ViewLogs.Clear}"
               HorizontalAlignment="Center"
               Command="{Binding ClearAll}"

@@ -16,7 +16,7 @@
       <ToggleButton Classes="line_path"
                     Width="15" Height="26"
                     Background="Transparent"
-                    IsChecked="{Binding IsFiltered, Mode=TwoWay}">
+                    IsChecked="{Binding IsFiltered, Mode=TwoWay}" ToolTip.Tip="Show only commits from this item in the graph">
         <Path Width="13" Height="13" Data="{StaticResource Icons.Filter}"/>
       </ToggleButton>
 
@@ -24,7 +24,7 @@
                     Width="15" Height="26"
                     Margin="12,0,0,0"
                     Background="Transparent"
-                    IsChecked="{Binding IsExcluded, Mode=TwoWay}">
+                    IsChecked="{Binding IsExcluded, Mode=TwoWay}" ToolTip.Tip="Hide commits from this item in the graph">
         <Path Width="13" Height="13" Data="{StaticResource Icons.EyeClose}"/>
       </ToggleButton>
     </StackPanel>

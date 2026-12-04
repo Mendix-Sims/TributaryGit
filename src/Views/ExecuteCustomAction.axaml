@@ -121,7 +121,7 @@
                      Watermark="{Binding Placeholder, Mode=OneWay}"
                      Text="{Binding Path, Mode=TwoWay}">
               <TextBox.InnerRightContent>
-                <Button Classes="icon_button" Width="30" Height="30" Click="SelectPath">
+                <Button Classes="icon_button" Width="30" Height="30" Click="SelectPath" ToolTip.Tip="Browse for a path">
                   <Path Data="{StaticResource Icons.Folder.Open}" Fill="{DynamicResource Brush.FG1}"/>
                 </Button>
               </TextBox.InnerRightContent>

@@ -53,6 +53,7 @@
 
             <TextBox.InnerRightContent>
               <Button Classes="icon_button"
+                      ToolTip.Tip="Clear the filter"
                       Focusable="False"
                       Width="16"
                       Margin="0,0,6,0"
@@ -361,6 +362,7 @@
                        IsVisible="{Binding IsCommitting}"/>
 
         <SplitButton Grid.Column="6"
+                     ToolTip.Tip="Continue the merge, rebase, cherry-pick or revert in progress"
                      Content="{DynamicResource Text.Repository.Continue}"
                      Height="28"
                      Margin="8,0,0,0"

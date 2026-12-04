@@ -51,7 +51,7 @@
                     Click="OnSearchHotKey"
                     HotKey="{OnPlatform Ctrl+F, macOS=⌘+F}"/>
 
-            <Button Classes="icon_button" IsVisible="{Binding SearchFilter, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Click="OnClearSearchFilter">
+            <Button ToolTip.Tip="Clear the search filter" Classes="icon_button" IsVisible="{Binding SearchFilter, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Click="OnClearSearchFilter">
               <Path Width="16" Height="16" Margin="0,0,0,0" Data="{StaticResource Icons.Clear}" Fill="{DynamicResource Brush.FG1}"/>
             </Button>
           </StackPanel>

@@ -272,7 +272,7 @@
                       HorizontalAlignment="Center"
                       Content="{DynamicResource Text.Diff.Binary.ViewContentOfNew}"
                       IsVisible="{Binding NewSize, Mode=OneWay, Converter={x:Static c:LongConverters.IsGreaterThanZero}}"
-                      Click="OnOpenBinaryFileViewer"/>
+                      Click="OnOpenBinaryFileViewer" ToolTip.Tip="Open the new version of this binary file in the hex viewer"/>
             </StackPanel>
           </DataTemplate>
 
@@ -371,7 +371,7 @@
                           HorizontalAlignment="Center"
                           Content="{DynamicResource Text.SubmoduleRevisionCompare.OpenDetails}"
                           Click="OnOpenSubmoduleRevisionCompare"
-                          IsEnabled="{Binding CanOpenDetails, Mode=OneWay}"/>
+                          IsEnabled="{Binding CanOpenDetails, Mode=OneWay}" ToolTip.Tip="Compare the commits of this submodule change"/>
                 </StackPanel>
               </ScrollViewer>
             </Grid>

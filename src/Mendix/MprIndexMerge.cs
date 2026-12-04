@@ -242,6 +242,69 @@ namespace TributaryGit.Mendix
             }
         }
 
+        /// <summary>
+        ///     Like <see cref="SetContentsHash"/>, but on the model index itself, in one small SQLite transaction (SQLite's
+        ///     own locking, waiting up to 10 s). Safe while Studio Pro has the app open: nothing it wrote meanwhile is
+        ///     replaced, only this row. False when the unit has no row or the index cannot be written.
+        /// </summary>
+        public static bool SetContentsHashInPlace(string mprFullPath, Guid unitId, string hash)
+        {
+            if (unitId == Guid.Empty || !File.Exists(mprFullPath))
+                return false;
+
+            try
+            {
+                var cs = new SqliteConnectionStringBuilder { DataSource = mprFullPath, Mode = SqliteOpenMode.ReadWrite, Pooling = false, DefaultTimeout = 10 }.ToString();
+                using var conn = new SqliteConnection(cs);
+                conn.Open();
+                using var tx = conn.BeginTransaction();
+
+                var hasConflictColumn = false;
+                using (var cols = conn.CreateCommand())
+                {
+                    cols.Transaction = tx;
+                    cols.CommandText = "SELECT count(*) FROM pragma_table_info('Unit') WHERE name = 'ContentsConflicts'";
+                    hasConflictColumn = Convert.ToInt64(cols.ExecuteScalar()) > 0;
+                }
+
+                using (var upd = conn.CreateCommand())
+                {
+                    upd.Transaction = tx;
+                    upd.CommandText = hasConflictColumn
+                        ? "UPDATE Unit SET ContentsHash = $h, ContentsConflicts = '' WHERE UnitID = $id"
+                        : "UPDATE Unit SET ContentsHash = $h WHERE UnitID = $id";
+                    upd.Parameters.AddWithValue("$h", hash);
+                    upd.Parameters.AddWithValue("$id", unitId.ToByteArray());
+                    if (upd.ExecuteNonQuery() != 1)
+                    {
+                        tx.Rollback();
+                        return false;
+                    }
+                }
+
+                using (var check = conn.CreateCommand())
+                {
+                    check.Transaction = tx;
+                    check.CommandText = "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='_Transaction'";
+                    if (Convert.ToInt64(check.ExecuteScalar()) > 0)
+                    {
+                        using var t = conn.CreateCommand();
+                        t.Transaction = tx;
+                        t.CommandText = "UPDATE _Transaction SET LastTransactionID = $id";
+                        t.Parameters.AddWithValue("$id", Guid.NewGuid().ToString("D"));
+                        t.ExecuteNonQuery();
+                    }
+                }
+
+                tx.Commit();
+                return true;
+            }
+            catch (SqliteException)
+            {
+                return false;
+            }
+        }
+
         private static SqliteConnection Open(string file, SqliteOpenMode mode)
         {
             var cs = new SqliteConnectionStringBuilder { DataSource = file, Mode = mode, Pooling = false }.ToString();

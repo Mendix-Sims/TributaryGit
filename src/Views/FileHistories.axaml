@@ -181,7 +181,7 @@
                       Margin="0,0,0,8"
                       HorizontalAlignment="Center"
                       Content="{DynamicResource Text.ChangeCM.CheckoutThisRevision}"
-                      Click="OnResetToSelectedRevision"/>
+                      Click="OnResetToSelectedRevision" ToolTip.Tip="Restore this file to the selected revision in the working copy"/>
             </Grid>
           </DataTemplate>
 

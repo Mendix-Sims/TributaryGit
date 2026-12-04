@@ -70,7 +70,7 @@
                Watermark="{DynamicResource Text.Archive.File.Placeholder}"
                Text="{Binding SaveFile, Mode=TwoWay}">
         <TextBox.InnerRightContent>
-          <Button Classes="icon_button" Width="30" Height="30" Click="SelectOutputFile">
+          <Button Classes="icon_button" Width="30" Height="30" Click="SelectOutputFile" ToolTip.Tip="Choose where to save the archive">
             <Path Data="{StaticResource Icons.Folder.Open}" Fill="{DynamicResource Brush.FG1}"/>
           </Button>
         </TextBox.InnerRightContent>

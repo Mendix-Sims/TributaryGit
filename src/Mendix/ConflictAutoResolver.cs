@@ -131,29 +131,38 @@ namespace TributaryGit.Mendix
             var sides = ModelMergeSides.Resolve(repo);
             foreach (var (path, stages) in unmerged.Where(u => MendixProject.IsUnitPath(u.Key)))
             {
-                if (stages.SetEquals([1]))
+                try
                 {
-                    Git(repo, "rm", "--cached", "--quiet", "--", path);
-                    var full = Path.Combine(repo, path);
-                    if (File.Exists(full))
-                        File.Delete(full);
-                    log?.AppendLine($"TributaryGit: {path} was deleted on both sides.");
+                    if (stages.SetEquals([1]))
+                    {
+                        // --force-remove: no error when resolving a related path already dropped this entry.
+                        Git(repo, "update-index", "--force-remove", "--", path);
+                        var full = Path.Combine(repo, path);
+                        if (File.Exists(full))
+                            File.Delete(full);
+                        log?.AppendLine($"TributaryGit: {path} was deleted on both sides.");
+                    }
+                    else if (stages.SetEquals([3]) && sides != null)
+                    {
+                        Git(repo, "checkout", sides.Theirs, "--", path);
+                        log?.AppendLine($"TributaryGit: {path} was only added by the other side; taken.");
+                    }
+                    else if (stages.SetEquals([2]) && sides != null)
+                    {
+                        Git(repo, "checkout", sides.Mine, "--", path);
+                        log?.AppendLine($"TributaryGit: {path} was only added on this side; kept.");
+                    }
+                    else
+                    {
+                        continue;
+                    }
+                    resolved.Add(path);
                 }
-                else if (stages.SetEquals([3]) && sides != null)
+                catch (Exception e)
                 {
-                    Git(repo, "checkout", sides.Theirs, "--", path);
-                    log?.AppendLine($"TributaryGit: {path} was only added by the other side; taken.");
+                    // One document that cannot be resolved must not stop the others.
+                    log?.AppendLine($"TributaryGit: skipped {path}: {e.Message}");
                 }
-                else if (stages.SetEquals([2]) && sides != null)
-                {
-                    Git(repo, "checkout", sides.Mine, "--", path);
-                    log?.AppendLine($"TributaryGit: {path} was only added on this side; kept.");
-                }
-                else
-                {
-                    continue;
-                }
-                resolved.Add(path);
             }
             return resolved;
         }
@@ -205,24 +214,27 @@ namespace TributaryGit.Mendix
 
             // The working model index gets the new hash (and loses Studio Pro's conflict mark for this document). It is
             // staged only when git does not hold it as conflicted: that one is merged after all documents.
-            byte[] newMpr = null;
+            // The document is written first (replaced as a whole, never half-written), then its row in the model index,
+            // in place - this works while Studio Pro has the app open.
+            WriteAtomically(Path.Combine(repo, rel), result.Merged);
             if (mprFull != null && File.Exists(mprFull))
             {
-                newMpr = MprIndexMerge.SetContentsHash(MprReader.ReadShared(mprFull), MendixProject.UnitIdFromPath(rel), Convert.ToBase64String(SHA256.HashData(result.Merged)));
-                if (newMpr == null && !mprConflicted)
-                    return (new UnitMergeResult { Message = "The model index has no entry for this document. Merge it in Studio Pro." }, []);
-            }
-
-            File.WriteAllBytes(Path.Combine(repo, rel), result.Merged);
-            if (newMpr != null)
-            {
-                File.WriteAllBytes(mprFull, newMpr);
-                if (!mprConflicted)
+                var updated = MprIndexMerge.SetContentsHashInPlace(mprFull, MendixProject.UnitIdFromPath(rel), Convert.ToBase64String(SHA256.HashData(result.Merged)));
+                if (updated && !mprConflicted)
                     toStage.Add(mprRelPath);
             }
 
             var note = mprConflicted ? " The model index is conflicted too: merge it after all documents (Merge Model Index)." : string.Empty;
             return (new UnitMergeResult { Success = true, Merged = result.Merged, Message = "Saved the merged document." + note }, toStage);
+        }
+
+        /// <summary>Writes a temp file next to the target and swaps it in, so a reader never sees a half-written document.</summary>
+        private static void WriteAtomically(string path, byte[] bytes)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var tmp = path + ".tributarygit-tmp";
+            File.WriteAllBytes(tmp, bytes);
+            File.Move(tmp, path, true);
         }
 
         /// <summary>Unmerged paths and the index stages they have (1 = base, 2 = ours, 3 = theirs).</summary>

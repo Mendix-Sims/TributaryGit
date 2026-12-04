@@ -73,7 +73,7 @@
                IsEnabled="{Binding IsValidStorage}"
                IsVisible="{Binding Storage, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static ai:ApiKeyStorage.EnvironmentVariable}}">
         <TextBox.InnerRightContent>
-          <ToggleButton Grid.Column="6"
+          <ToggleButton ToolTip.Tip="Show or hide the API key" Grid.Column="6"
                         x:Name="ToggleShowPassword"
                         Classes="toggle_untracked"
                         Width="26" Height="14"/>
@@ -95,14 +95,14 @@
       </Grid>                 
 
       <StackPanel Margin="0,12,0,0" Orientation="Horizontal" HorizontalAlignment="Center">
-        <Button Classes="flat primary"
+        <Button ToolTip.Tip="Save the API key (Enter)" Classes="flat primary"
                 Width="80"
                 Content="{DynamicResource Text.Sure}"
                 IsEnabled="{Binding IsValidStorage}"
                 Click="ApplyChange"
                 HotKey="Enter"/>
 
-        <Button Classes="flat"
+        <Button ToolTip.Tip="Close without making changes" Classes="flat"
                 Width="80"
                 Margin="8,0,0,0"
                 Content="{DynamicResource Text.Cancel}"

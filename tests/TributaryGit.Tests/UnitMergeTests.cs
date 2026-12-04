@@ -347,6 +347,31 @@ namespace TributaryGit.Tests
             _output.WriteLine($"TOTAL {paths.Count}: {auto} merge automatically, {conflicts} need a choice, {failed} unreadable");
         }
 
+        /// <summary>
+        ///     Opt-in, WRITES to the repo: TRIBUTARYGIT_LIVE_UNIT="&lt;disposable repo&gt;|&lt;conflicted unit&gt;" saves the merged
+        ///     document while Studio Pro has the app open and asks Studio Pro to synchronize (the TributaryGit Save path).
+        /// </summary>
+        [Fact]
+        public async Task Live_SaveWhileStudioProIsOpen()
+        {
+            var spec = Environment.GetEnvironmentVariable("TRIBUTARYGIT_LIVE_UNIT");
+            if (string.IsNullOrEmpty(spec))
+                return;
+
+            GitSetup.Ensure();
+            var parts = spec.Split('|');
+            var project = MendixProject.Detect(parts[0]);
+            Assert.NotNull(project);
+
+            var (result, toStage) = ConflictAutoResolver.MergeUnit(parts[0], parts[1], project.MprRelPath);
+            _output.WriteLine($"merge: {result.Success} {result.Message}; stage: {string.Join(", ", toStage)}");
+            Assert.True(result.Success);
+
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var sync = await StudioProBridge.SyncAppDirectoryAsync(project.MprFullPath, "UAT");
+            _output.WriteLine($"Studio Pro sync: {sync} after {sw.Elapsed.TotalSeconds:0.0}s");
+        }
+
         /// <summary>Opt-in, read-only: how Studio Pro records a merge in progress in the .mpr (on a copy).</summary>
         [Fact]
         public void RealMerge_StudioProConflictInfo()

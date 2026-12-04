@@ -130,7 +130,7 @@
                    Watermark="{DynamicResource Text.Configure.Proxy.Placeholder}"
                    Text="{Binding HttpProxy, Mode=TwoWay}">
             <TextBox.InnerRightContent>
-              <Button Classes="icon_button"
+              <Button ToolTip.Tip="Clear the HTTP proxy" Classes="icon_button"
                       Focusable="False"
                       IsVisible="{Binding HttpProxy, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                       Command="{Binding ClearHttpProxy}">
@@ -158,7 +158,7 @@
                    CornerRadius="3"
                    Text="{Binding ConventionalTypesOverride, Mode=TwoWay}">
             <TextBox.InnerRightContent>
-              <Button Classes="icon_button" Width="30" Height="30" Click="SelectConventionalTypesFile">
+              <Button ToolTip.Tip="Browse for a conventional commit types file" Classes="icon_button" Width="30" Height="30" Click="SelectConventionalTypesFile">
                 <Path Data="{StaticResource Icons.Folder.Open}" Fill="{DynamicResource Brush.FG1}"/>
               </Button>
             </TextBox.InnerRightContent>
@@ -231,11 +231,11 @@
               <Rectangle Grid.Row="1" Height="1" Fill="{DynamicResource Brush.Border2}" HorizontalAlignment="Stretch" VerticalAlignment="Bottom"/>
 
               <StackPanel Grid.Row="2" Orientation="Horizontal" Background="{DynamicResource Brush.ToolBar}">
-                <Button Classes="icon_button" Command="{Binding AddCommitTemplate}">
+                <Button ToolTip.Tip="Add a new commit template" Classes="icon_button" Command="{Binding AddCommitTemplate}">
                   <Path Width="14" Height="14" Data="{StaticResource Icons.Plus}"/>
                 </Button>
 
-                <Button Classes="icon_button" Command="{Binding RemoveSelectedCommitTemplate}">
+                <Button ToolTip.Tip="Remove the selected commit template" Classes="icon_button" Command="{Binding RemoveSelectedCommitTemplate}">
                   <Path Width="14" Height="14" Data="{StaticResource Icons.Minus}"/>
                 </Button>
               </StackPanel>
@@ -318,7 +318,7 @@
               <Rectangle Grid.Row="1" Height="1" Fill="{DynamicResource Brush.Border2}" HorizontalAlignment="Stretch" VerticalAlignment="Bottom"/>
 
               <StackPanel Grid.Row="2" Orientation="Horizontal" Background="{DynamicResource Brush.ToolBar}">
-                <Button Classes="icon_button">
+                <Button ToolTip.Tip="Add an issue tracker rule" Classes="icon_button">
                   <Button.Flyout>
                     <MenuFlyout Placement="BottomEdgeAlignedLeft">
                       <MenuItem Header="{DynamicResource Text.Configure.IssueTracker.NewRule}" Click="OnNewCustomIssueTracker"/>
@@ -336,7 +336,7 @@
                   <Path Width="14" Height="14" Data="{StaticResource Icons.Plus}"/>
                 </Button>
 
-                <Button Classes="icon_button" Click="OnRemoveIssueTracker">
+                <Button ToolTip.Tip="Remove the selected issue tracker rule" Classes="icon_button" Click="OnRemoveIssueTracker">
                   <Path Width="14" Height="14" Data="{StaticResource Icons.Minus}"/>
                 </Button>
 
@@ -424,26 +424,26 @@
               <Rectangle Grid.Row="1" Height="1" Fill="{DynamicResource Brush.Border2}" HorizontalAlignment="Stretch" VerticalAlignment="Bottom"/>
 
               <Grid Grid.Row="2" ColumnDefinitions="Auto,Auto,*,Auto,Auto" Background="{DynamicResource Brush.ToolBar}">
-                <Button Grid.Column="0"
+                <Button ToolTip.Tip="Add a new custom action" Grid.Column="0"
                         Classes="icon_button"
                         Width="28" Height="28"
                         Command="{Binding AddNewCustomAction}">
                   <Path Width="14" Height="14" Data="{StaticResource Icons.Plus}"/>
                 </Button>
-                <Button Grid.Column="1"
+                <Button ToolTip.Tip="Remove the selected custom action" Grid.Column="1"
                         Classes="icon_button"
                         Width="28" Height="28"
                         Command="{Binding RemoveSelectedCustomAction}">
                   <Path Width="14" Height="14" Data="{StaticResource Icons.Minus}"/>
                 </Button>
-                <Button Grid.Column="3"
+                <Button ToolTip.Tip="Move the selected custom action up" Grid.Column="3"
                         Classes="icon_button"
                         Width="28" Height="28"
                         Command="{Binding MoveSelectedCustomActionUp}"
                         IsVisible="{Binding SelectedCustomAction, Converter={x:Static ObjectConverters.IsNotNull}}">
                   <Path Width="14" Height="14" Margin="0,6,0,0" Data="{StaticResource Icons.Up}"/>
                 </Button>
-                <Button Grid.Column="4"
+                <Button ToolTip.Tip="Move the selected custom action down" Grid.Column="4"
                         Classes="icon_button"
                         Width="28" Height="28"
                         Command="{Binding MoveSelectedCustomActionDown}"
@@ -484,7 +484,7 @@
                   </ComboBox>
 
                   <TextBlock Margin="0,12,0,0" Text="{DynamicResource Text.Configure.CustomAction.InputControls}"/>
-                  <Button Margin="0,4,0,0" Classes="flat" Height="28" Click="EditCustomActionControls">
+                  <Button ToolTip.Tip="Edit the input controls shown when this action runs" Margin="0,4,0,0" Classes="flat" Height="28" Click="EditCustomActionControls">
                     <StackPanel Orientation="Horizontal">
                       <Path Width="14" Height="14" Data="{StaticResource Icons.Edit}" Fill="{DynamicResource Brush.FG1}"/>
                       <TextBlock Margin="4,0" Text="{DynamicResource Text.Configure.CustomAction.InputControls.Edit}"/>
@@ -497,7 +497,7 @@
                   <TextBlock Margin="0,12,0,0" Text="{DynamicResource Text.Configure.CustomAction.Executable}"/>
                   <TextBox Margin="0,4,0,0" Height="28" CornerRadius="3" Text="{Binding Executable, Mode=TwoWay}">
                     <TextBox.InnerRightContent>
-                      <Button Classes="icon_button" Width="30" Height="30" Click="SelectExecutableForCustomAction">
+                      <Button ToolTip.Tip="Browse for the program this action runs" Classes="icon_button" Width="30" Height="30" Click="SelectExecutableForCustomAction">
                         <Path Data="{StaticResource Icons.Folder.Open}" Fill="{DynamicResource Brush.FG1}"/>
                       </Button>
                     </TextBox.InnerRightContent>

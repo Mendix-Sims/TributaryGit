@@ -115,7 +115,7 @@
     </ContentControl>
 
     <StackPanel x:Name="Popup" IsVisible="False" Orientation="Horizontal" VerticalAlignment="Top" HorizontalAlignment="Right" Effect="drop-shadow(0 0 8 #80000000)">
-      <Button Classes="flat" x:Name="BtnStageChunk" BorderBrush="{DynamicResource Brush.FlatButton.FloatingBorder}" Click="OnStageChunk" IsVisible="{Binding Option.IsUnstaged}">
+      <Button Classes="flat" x:Name="BtnStageChunk" BorderBrush="{DynamicResource Brush.FlatButton.FloatingBorder}" Click="OnStageChunk" IsVisible="{Binding Option.IsUnstaged}" ToolTip.Tip="Stage the selected change block">
         <TextBlock>
           <Run Text="{DynamicResource Text.Hunk.Stage}"/>
           <Run Text=" "/>
@@ -126,7 +126,7 @@
         </TextBlock>
       </Button>
 
-      <Button Classes="flat" x:Name="BtnUnstageChunk" BorderBrush="{DynamicResource Brush.FlatButton.FloatingBorder}" Click="OnUnstageChunk" IsVisible="{Binding Option.IsUnstaged, Converter={x:Static BoolConverters.Not}}">
+      <Button Classes="flat" x:Name="BtnUnstageChunk" BorderBrush="{DynamicResource Brush.FlatButton.FloatingBorder}" Click="OnUnstageChunk" IsVisible="{Binding Option.IsUnstaged, Converter={x:Static BoolConverters.Not}}" ToolTip.Tip="Unstage the selected change block">
         <TextBlock>
           <Run Text="{DynamicResource Text.Hunk.Unstage}"/>
           <Run Text=" "/>
@@ -137,7 +137,7 @@
         </TextBlock>
       </Button>
 
-      <Button Classes="flat" x:Name="BtnDiscardChunk" BorderBrush="{DynamicResource Brush.FlatButton.FloatingBorder}" Margin="8,0,0,0" Click="OnDiscardChunk" IsVisible="{Binding Option.IsUnstaged}">
+      <Button Classes="flat" x:Name="BtnDiscardChunk" BorderBrush="{DynamicResource Brush.FlatButton.FloatingBorder}" Margin="8,0,0,0" Click="OnDiscardChunk" IsVisible="{Binding Option.IsUnstaged}" ToolTip.Tip="Discard the selected change block from the working copy">
         <TextBlock>
           <Run Text="{DynamicResource Text.Hunk.Discard}"/>
           <Run Text=" "/>

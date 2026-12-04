@@ -43,6 +43,7 @@
     <!-- Buttons -->
     <StackPanel Grid.Row="2" Margin="32,0,32,16" Orientation="Horizontal" HorizontalAlignment="Center">
       <Button Classes="flat"
+              ToolTip.Tip="Stage the selected changes, then commit"
               x:Name="BtnStageSelectedAndCommit"
               Height="30"
               Margin="4,0"
@@ -52,6 +53,7 @@
               VerticalContentAlignment="Center"/>
 
       <Button Classes="flat"
+              ToolTip.Tip="Stage all changes, then commit"
               x:Name="BtnStageAllAndCommit"
               Height="30"
               Margin="4,0"
@@ -61,6 +63,7 @@
               VerticalContentAlignment="Center"/>
 
       <Button Classes="flat"
+              ToolTip.Tip="Create a commit with no changes"
               Height="30"
               Margin="4,0"
               Click="Continue"
@@ -69,6 +72,7 @@
               VerticalContentAlignment="Center"/>
 
       <Button Classes="flat primary"
+              ToolTip.Tip="Close without making changes"
               Height="30"
               Margin="4,0"
               Click="CloseWindow"

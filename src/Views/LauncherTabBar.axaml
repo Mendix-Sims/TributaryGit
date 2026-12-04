@@ -11,7 +11,7 @@
              x:DataType="vm:Launcher"
              x:Name="ThisControl">
   <Grid ColumnDefinitions="Auto,*,Auto">
-    <RepeatButton Grid.Column="0"
+    <RepeatButton ToolTip.Tip="Scroll the tabs to the left" Grid.Column="0"
                   Classes="icon_button"
                   Width="18" Height="28"
                   Margin="0,2,0,0"
@@ -166,7 +166,7 @@
     </ScrollViewer>
 
     <StackPanel Grid.Column="2" Orientation="Horizontal" IsVisible="{Binding #ThisControl.IsScrollButtonVisible}">
-      <RepeatButton Classes="icon_button" Width="18" Height="28" Margin="0,2,0,0" Click="ScrollTabsRight">
+      <RepeatButton ToolTip.Tip="Scroll the tabs to the right" Classes="icon_button" Width="18" Height="28" Margin="0,2,0,0" Click="ScrollTabsRight">
         <Path Width="8" Height="14" Stretch="Fill" Data="{StaticResource Icons.TriangleRight}"/>
       </RepeatButton>
 

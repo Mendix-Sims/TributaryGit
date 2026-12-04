@@ -49,7 +49,7 @@
           </Style>
         </TextBox.Styles>
         <TextBox.InnerRightContent>
-          <Button Classes="icon_button" Width="30" Height="30" Click="SelectPatchFile">
+          <Button Classes="icon_button" Width="30" Height="30" Click="SelectPatchFile" ToolTip.Tip="Browse for a patch file">
             <Path Data="{StaticResource Icons.Folder.Open}" Fill="{DynamicResource Brush.FG1}"/>
           </Button>
         </TextBox.InnerRightContent>

@@ -116,6 +116,7 @@
       </CheckBox>
 
       <Button Grid.Column="1"
+              ToolTip.Tip="Release every LFS lock you own"
               Classes="flat primary"
               Content="{DynamicResource Text.GitLFS.Locks.UnlockAllMyLocks}"
               Click="OnUnlockAllMyLocksButtonClicked">

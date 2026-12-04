@@ -44,7 +44,7 @@
                 Margin="0,0,6,0"
                 Command="{Binding ClearFilter}"
                 IsVisible="{Binding Filter, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                HorizontalAlignment="Right">
+                HorizontalAlignment="Right" ToolTip.Tip="Clear the search">
           <Path Width="14" Height="14"
                 Margin="0,1,0,0"
                 Fill="{DynamicResource Brush.FG1}"

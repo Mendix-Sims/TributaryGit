@@ -56,11 +56,13 @@
 
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
         <Button Classes="flat primary"
+                ToolTip.Tip="Push to a new remote branch with this name"
                 Width="80"
                 Content="{DynamicResource Text.Sure}"
                 Click="OnSure"
                 HotKey="Enter"/>
         <Button Classes="flat"
+                ToolTip.Tip="Close without making changes"
                 Width="80"
                 Margin="16,0,0,0"
                 Content="{DynamicResource Text.Cancel}"

@@ -80,20 +80,20 @@
           <Rectangle Grid.Row="1" Height="1" Fill="{DynamicResource Brush.Border2}" HorizontalAlignment="Stretch" VerticalAlignment="Bottom"/>
 
           <Grid Grid.Row="2" ColumnDefinitions="Auto,Auto,*,Auto,Auto" Background="{DynamicResource Brush.ToolBar}">
-            <Button Grid.Column="0"
+            <Button ToolTip.Tip="Add a new workspace" Grid.Column="0"
                     Classes="icon_button"
                     Width="28" Height="28"
                     Command="{Binding Add}">
               <Path Width="14" Height="14" Data="{StaticResource Icons.Plus}"/>
             </Button>
-            <Button Grid.Column="1"
+            <Button ToolTip.Tip="Delete the selected workspace" Grid.Column="1"
                     Classes="icon_button"
                     Width="28" Height="28"
                     Command="{Binding Delete}"
                     IsEnabled="{Binding CanDeleteSelected}">
               <Path Width="14" Height="14" Data="{StaticResource Icons.Minus}"/>
             </Button>
-            <Button Grid.Column="3"
+            <Button ToolTip.Tip="Move the selected workspace up" Grid.Column="3"
                     Classes="icon_button"
                     Width="28" Height="28"
                     Command="{Binding MoveSelectedUp}"
@@ -102,7 +102,7 @@
                     Margin="0,6,0,0"
                     Data="{StaticResource Icons.Up}"/>
             </Button>
-            <Button Grid.Column="4"
+            <Button ToolTip.Tip="Move the selected workspace down" Grid.Column="4"
                     Classes="icon_button"
                     Width="28" Height="28"
                     Command="{Binding MoveSelectedDown}"
@@ -125,7 +125,7 @@
               <TextBlock Grid.Row="2" Margin="0,0,0,4" Text="{DynamicResource Text.Preferences.Git.DefaultCloneDir}" VerticalAlignment="Bottom"/>
               <TextBox Grid.Row="3" CornerRadius="3" Height="28" Text="{Binding DefaultCloneDir, Mode=TwoWay}">
                 <TextBox.InnerRightContent>
-                  <Button Classes="icon_button" Width="30" Height="30" Click="SelectDefaultCloneDir">
+                  <Button ToolTip.Tip="Browse for this workspace&apos;s default clone folder" Classes="icon_button" Width="30" Height="30" Click="SelectDefaultCloneDir">
                     <Path Data="{StaticResource Icons.Folder.Open}" Fill="{DynamicResource Brush.FG1}"/>
                   </Button>
                 </TextBox.InnerRightContent>

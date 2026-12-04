@@ -38,7 +38,7 @@
             <Button Classes="icon_button"
                     Focusable="False"
                     IsVisible="{Binding RevisionFileSearchFilter, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                    Command="{Binding ClearRevisionFileSearchFilter}">
+                    Command="{Binding ClearRevisionFileSearchFilter}" ToolTip.Tip="Clear the file search">
               <Path Width="14" Height="14" Fill="{DynamicResource Brush.FG2}" Data="{StaticResource Icons.Clear}"/>
             </Button>
           </TextBox.InnerRightContent>

@@ -114,7 +114,7 @@
                 Classes="icon_button"
                 IsEnabled="{Binding CanBack}"
                 Width="28"
-                Command="{Binding Back}">
+                Command="{Binding Back}" ToolTip.Tip="Go back to the previous blame view">
         <Path Width="12" Height="12" Data="{StaticResource Icons.TriangleLeft}"/>
       </Button>
 
@@ -122,7 +122,7 @@
               Classes="icon_button"
               IsEnabled="{Binding CanForward}"
               Width="28"
-              Command="{Binding Forward}">
+              Command="{Binding Forward}" ToolTip.Tip="Go forward to the next blame view">
         <Path Width="12" Height="12" Data="{StaticResource Icons.TriangleRight}"/>
       </Button>
 

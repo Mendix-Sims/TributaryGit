@@ -145,7 +145,7 @@
                                             IsHitTestVisible="False"/>
 
                       <!-- Terminate -->
-                      <Button Classes="flat"
+                      <Button ToolTip.Tip="Stop the running operation" Classes="flat"
                               Height="28"
                               Margin="0,0,0,8" Padding="16,0"
                               HorizontalAlignment="Center"
@@ -171,7 +171,7 @@
         </Grid>
         
         <!-- Notifications Clear Button -->
-        <Button Grid.Row="1"
+        <Button ToolTip.Tip="Dismiss all notifications" Grid.Row="1"
                 Classes="flat primary"
                 Margin="0,8,0,0"
                 Padding="16,0"
@@ -200,7 +200,7 @@
                         <TextBlock Grid.Column="1" Margin="8,0,0,0" FontWeight="Bold" FontSize="14" Text="{DynamicResource Text.Launcher.Error}" IsVisible="{Binding IsError}"/>
                         <TextBlock Grid.Column="1" Margin="8,0,0,0" FontWeight="Bold" FontSize="14" Text="{DynamicResource Text.Launcher.Info}" IsVisible="{Binding !IsError}"/>
                         <v:CopyButton Grid.Column="2" Width="16" Height="16" CopyText="{Binding Message}" ToolTip.Tip="{DynamicResource Text.Copy}"/>
-                        <Button Grid.Column="3" Classes="icon_button" Width="16" Height="16" Margin="8,0,0,0" Click="OnDismissNotification">
+                        <Button ToolTip.Tip="Dismiss this notification" Grid.Column="3" Classes="icon_button" Width="16" Height="16" Margin="8,0,0,0" Click="OnDismissNotification">
                           <Path Width="10" Height="10" Data="{StaticResource Icons.Close}"/>
                         </Button>
                       </Grid>

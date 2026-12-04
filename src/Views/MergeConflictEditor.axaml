@@ -145,6 +145,7 @@
                       Padding="4,2"
                       BoxShadow="0 2 8 0 #40000000">
                 <Button Classes="flat primary"
+                        ToolTip.Tip="Resolve this conflict with your version"
                         Content="{DynamicResource Text.MergeConflictEditor.UseMine}"
                         Command="{Binding Resolve}"
                         CommandParameter="{x:Static m:ConflictResolution.UseOurs}"/>
@@ -212,6 +213,7 @@
                       Padding="4,2"
                       BoxShadow="0 2 8 0 #40000000">
                 <Button Classes="flat primary"
+                        ToolTip.Tip="Resolve this conflict with their version"
                         Content="{DynamicResource Text.MergeConflictEditor.UseTheirs}"
                         Command="{Binding Resolve}"
                         CommandParameter="{x:Static m:ConflictResolution.UseTheirs}"/>
@@ -251,14 +253,16 @@
                     BoxShadow="0 2 8 0 #40000000">
               <StackPanel Orientation="Horizontal" Spacing="4">
                 <Button Classes="flat primary"
+                        ToolTip.Tip="Resolve this conflict with your version"
                         Content="{DynamicResource Text.MergeConflictEditor.UseMine}"
                         Command="{Binding Resolve}"
                         CommandParameter="{x:Static m:ConflictResolution.UseOurs}"/>
                 <Button Classes="flat primary"
+                        ToolTip.Tip="Resolve this conflict with their version"
                         Content="{DynamicResource Text.MergeConflictEditor.UseTheirs}"
                         Command="{Binding Resolve}"
                         CommandParameter="{x:Static m:ConflictResolution.UseTheirs}"/>
-                <Button Classes="flat primary">
+                <Button Classes="flat primary" ToolTip.Tip="Keep both versions; choose which comes first">
                   <StackPanel Orientation="Horizontal" Spacing="4">
                     <TextBlock Text="{DynamicResource Text.MergeConflictEditor.UseBoth}" Foreground="White"/>
                     <Path Width="12" Height="12" Margin="4,4,0,0" Data="{StaticResource Icons.Down}" Fill="White"/>
@@ -291,6 +295,7 @@
                     Padding="4,2"
                     BoxShadow="0 2 8 0 #40000000">
               <Button Classes="flat"
+                      ToolTip.Tip="Undo the resolution of this conflict"
                       Content="{DynamicResource Text.MergeConflictEditor.Undo}"
                       Command="{Binding Resolve}"
                       CommandParameter="{x:Static m:ConflictResolution.None}"/>
@@ -332,6 +337,7 @@
                    Margin="0,16"
                    TextWrapping="Wrap"/>
         <Button Classes="flat primary"
+                ToolTip.Tip="Dismiss this error message"
                 MinWidth="80"
                 Margin="0"
                 HorizontalAlignment="Center"
@@ -344,6 +350,7 @@
     <!-- Foot -->
     <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Top" Spacing="8">
       <Button Classes="flat primary"
+              ToolTip.Tip="Save the merged file and stage it"
               HorizontalAlignment="Center" VerticalAlignment="Top"
               HotKey="{OnPlatform Ctrl+S, macOS=⌘+S}"
               Click="OnSaveAndStage"
@@ -352,6 +359,7 @@
       </Button>
 
       <Button Classes="flat"
+              ToolTip.Tip="Close without saving the merge"
               Width="80"
               Content="{DynamicResource Text.Cancel}"
               Click="CloseWindow"

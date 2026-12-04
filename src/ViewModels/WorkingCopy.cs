@@ -640,36 +640,70 @@ namespace TributaryGit.ViewModels
             if (change == null || !_repo.IsMendix || !Mendix.MendixProject.IsUnitPath(change.Path) || !(change.IsConflicted || IsModelDocumentChangedOnBothSides(change.Path)))
                 return new Mendix.UnitMergeResult { Message = "Not a conflicted Mendix model document." };
 
-            if (IsAppOpenInStudioPro())
-                return new Mendix.UnitMergeResult { Message = "This app is open in Studio Pro. Close it there first (Studio Pro would keep or overwrite the old model), then merge again." };
-
-            using var lockWatcher = _repo.LockWatcher();
             var log = _repo.CreateLog("Merge Model Document");
             var repoPath = _repo.FullPath;
             var rel = change.Path;
             var mprRel = Mendix.MendixProject.TryGet(repoPath)?.MprRelPath;
             log.AppendLine($"$ Merging the Mendix model document {rel} element by element\n");
 
-            var (result, toStage) = await Task.Run(() => Mendix.ConflictAutoResolver.MergeUnit(repoPath, rel, mprRel, choices));
-
-            log.AppendLine(result.Message);
-            foreach (var c in result.Conflicts.Take(20))
-                log.AppendLine($"  changed on both sides: {c}");
-
-            if (result.Success && toStage.Count > 0)
+            Mendix.UnitMergeResult result;
+            List<string> toStage;
+            using (_repo.LockWatcher())
             {
-                var pathSpecFile = Path.GetTempFileName();
-                await File.WriteAllLinesAsync(pathSpecFile, toStage);
-                await new Commands.Add(repoPath, pathSpecFile).Use(log).ExecAsync();
-                File.Delete(pathSpecFile);
+                (result, toStage) = await Task.Run(() => Mendix.ConflictAutoResolver.MergeUnit(repoPath, rel, mprRel, choices));
+
+                log.AppendLine(result.Message);
+                foreach (var c in result.Conflicts.Take(20))
+                    log.AppendLine($"  changed on both sides: {c}");
+
+                if (result.Success && toStage.Count > 0)
+                {
+                    var pathSpecFile = Path.GetTempFileName();
+                    await File.WriteAllLinesAsync(pathSpecFile, toStage);
+                    await new Commands.Add(repoPath, pathSpecFile).Use(log).ExecAsync();
+                    File.Delete(pathSpecFile);
+                }
             }
 
             if (result.Success)
+            {
                 _resolvedModelDocs.Add(rel.Replace('\\', '/'));
+
+                // Studio Pro keeps working: it reloads the saved document right away (also in the middle of a merge).
+                var sync = await SyncStudioProAsync(log);
+                if (!string.IsNullOrEmpty(sync))
+                    result = new Mendix.UnitMergeResult { Success = true, Merged = result.Merged, Message = $"{result.Message} {sync}" };
+            }
 
             log.Complete();
             _repo.MarkWorkingCopyDirtyManually();
             return result;
+        }
+
+        /// <summary>
+        ///     When Studio Pro has this app open: runs its App › Synchronize App Directory now, so it shows what TributaryGit
+        ///     just wrote. Returns a short result text (empty when Studio Pro does not have the app open).
+        /// </summary>
+        private async Task<string> SyncStudioProAsync(Models.ICommandLog log)
+        {
+            if (!IsAppOpenInStudioPro())
+                return string.Empty;
+
+            var mpr = Mendix.MendixProject.TryGet(_repo.FullPath)?.MprFullPath;
+            if (string.IsNullOrEmpty(mpr))
+                return string.Empty;
+
+            log?.AppendLine("Studio Pro has this app open: Synchronize App Directory ...");
+            var r = await Mendix.StudioProBridge.SyncAppDirectoryAsync(mpr, _repo.CurrentBranch?.Name);
+            log?.AppendLine($"Studio Pro: {r}");
+            return r switch
+            {
+                "OK" => "Studio Pro is updated.",
+                "FAILED" => "Studio Pro's Synchronize App Directory reported an error; check Studio Pro.",
+                "BUSY" => "Studio Pro was busy (a dialog is open); use App › Synchronize App Directory there.",
+                "NOTOPEN" => string.Empty,
+                _ => "Use App › Synchronize App Directory in Studio Pro.",
+            };
         }
 
         /// <summary>A Studio Pro window shows this app on the current branch ("App (Branch, Git)").</summary>
@@ -1122,18 +1156,23 @@ namespace TributaryGit.ViewModels
             if (!_repo.IsMendix || _modelArtifactCount == 0)
                 return;
 
-            if (IsAppOpenInStudioPro())
-            {
-                Models.Notification.Send(_repo.FullPath, "This app is open in Studio Pro. Close it there first, then resolve again.", true);
-                return;
-            }
-
-            using var lockWatcher = _repo.LockWatcher();
             var log = _repo.CreateLog("Resolve Model Documents");
             log.AppendLine("$ Resolving model documents added by one side only or deleted on both sides\n");
             var repoPath = _repo.FullPath;
-            var resolved = await Task.Run(() => Mendix.ConflictAutoResolver.ResolveUnitArtifacts(repoPath, log));
-            log.AppendLine($"Resolved {resolved.Count} document(s).");
+            try
+            {
+                HashSet<string> resolved;
+                using (_repo.LockWatcher())
+                    resolved = await Task.Run(() => Mendix.ConflictAutoResolver.ResolveUnitArtifacts(repoPath, log));
+                log.AppendLine($"Resolved {resolved.Count} document(s).");
+                if (resolved.Count > 0)
+                    await SyncStudioProAsync(log);
+            }
+            catch (Exception e)
+            {
+                log.AppendLine($"Resolve all stopped: {e.Message}");
+                Models.Notification.Send(repoPath, $"Resolve all stopped: {e.Message}", true);
+            }
             log.Complete();
             _repo.MarkWorkingCopyDirtyManually();
         }

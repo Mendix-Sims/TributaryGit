@@ -90,7 +90,7 @@
                   </StackPanel>
                 </Button>
 
-                <Button Classes="flat"
+                <Button ToolTip.Tip="Cancel the installation" Classes="flat"
                         Height="30"
                         Margin="8,0,0,0"
                         Click="CancelInstall"
@@ -113,7 +113,7 @@
                   </StackPanel>
                 </Button>
 
-                <Button Classes="flat"
+                <Button ToolTip.Tip="Skip this version and stop reminding me" Classes="flat"
                         Height="30"
                         Margin="8,0,0,0"
                         IsEnabled="{Binding !$parent[v:SelfUpdate].((vm:SelfUpdate)DataContext).IsInstalling}"
@@ -136,7 +136,7 @@
                 <TextBlock Margin="8,0,0,0" Text="{DynamicResource Text.SelfUpdate.UpToDate}"/>
               </StackPanel>
 
-              <Button Classes="flat primary"
+              <Button ToolTip.Tip="Close this window" Classes="flat primary"
                       Height="30"
                       Margin="4,0"
                       Click="CloseWindow"
@@ -156,7 +156,7 @@
 
               <TextBlock Text="{Binding Reason}" MaxWidth="500" TextWrapping="Wrap" Margin="0,8"/>
 
-              <Button Classes="flat primary"
+              <Button ToolTip.Tip="Close this window" Classes="flat primary"
                       Height="30"
                       Margin="4,0"
                       Click="CloseWindow"

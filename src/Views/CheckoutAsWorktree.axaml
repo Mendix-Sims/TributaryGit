@@ -39,7 +39,7 @@
                Text="{Binding WorktreePath, Mode=TwoWay}"
                Watermark="{DynamicResource Text.CheckoutAsWorktree.WorktreePath.Placeholder}">
         <TextBox.InnerRightContent>
-          <Button Classes="icon_button" Width="28" Height="28" Margin="4,0,0,0" Click="SelectLocation">
+          <Button Classes="icon_button" Width="28" Height="28" Margin="4,0,0,0" Click="SelectLocation" ToolTip.Tip="Browse for the worktree folder">
             <Path Data="{StaticResource Icons.Folder.Open}" Fill="{DynamicResource Brush.FG1}"/>
           </Button>
         </TextBox.InnerRightContent>

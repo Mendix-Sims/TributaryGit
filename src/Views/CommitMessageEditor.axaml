@@ -40,11 +40,13 @@
 
       <StackPanel Margin="0,8,0,4" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
         <Button Classes="flat primary"
+                ToolTip.Tip="Save the commit message and close"
                 Width="80"
                 Content="{DynamicResource Text.Sure}"
                 Click="SaveAndClose"
                 HorizontalAlignment="Center"/>
         <Button Classes="flat"
+                ToolTip.Tip="Close without saving the message"
                 Width="80"
                 Content="{DynamicResource Text.Cancel}"
                 Click="CancelAndClose"
