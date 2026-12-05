@@ -21,6 +21,9 @@ namespace TributaryGit.Mendix
     {
         public string Element { get; init; } = string.Empty;
         public string Name { get; init; } = string.Empty;
+
+        /// <summary>What Studio Pro's Edit › Find can locate it by: its name, else an activity's output variable or a custom caption.</summary>
+        public string FindKey { get; init; } = string.Empty;
         public string Type { get; init; } = string.Empty;
         public string Status { get; init; } = string.Empty;
         public string Location { get; init; } = string.Empty;
@@ -70,9 +73,10 @@ namespace TributaryGit.Mendix
         {
             if (Document == null)
                 return null;
-            if (element == null || element.Status == "Deleted" || string.IsNullOrEmpty(element.Name))
+            var key = string.IsNullOrEmpty(element?.FindKey) ? element?.Name : element.FindKey;
+            if (element == null || element.Status == "Deleted" || string.IsNullOrEmpty(key))
                 return Document;
-            return Document.WithElement(element.Name, DocumentAsFound);
+            return Document.WithElement(key, DocumentAsFound);
         }
         public string NewLabel { get; init; } = "New";
 
@@ -232,6 +236,7 @@ namespace TributaryGit.Mendix
             public Guid Id;
             public string Type = string.Empty;
             public string Name = string.Empty;
+            public string FindKey = string.Empty;
             public string Label = string.Empty;
             public Element Owner;
             public string ArrayKey = string.Empty;
@@ -312,6 +317,7 @@ namespace TributaryGit.Mendix
                 {
                     Element = n.Label,
                     Name = n.Name,
+                    FindKey = n.FindKey,
                     Type = n.Type,
                     Key = KeyOf(o),
                     Status = props.Count == 0 && moved ? "Moved" : "Modified",
@@ -327,6 +333,7 @@ namespace TributaryGit.Mendix
                 {
                     Element = n.Label,
                     Name = n.Name,
+                    FindKey = n.FindKey,
                     Type = n.Type,
                     Key = "new:" + KeyOf(n),
                     Status = "Added",
@@ -342,6 +349,7 @@ namespace TributaryGit.Mendix
                 changes.Add((deletedOrder++, new ModelElementChange
                 {
                     Element = o.Label,
+                    FindKey = o.FindKey,
                     Type = o.Type,
                     Key = KeyOf(o),
                     Status = "Deleted",
@@ -450,6 +458,7 @@ namespace TributaryGit.Mendix
                 Id = doc["$ID"] is Guid g ? g : Guid.Empty,
                 Type = doc.GetString("$Type"),
                 Name = doc.GetString("Name"),
+                FindKey = FindKeyOf(doc),
                 Label = LabelOf(doc, docs),
                 Owner = owner,
                 ArrayKey = arrayKey,
@@ -730,6 +739,31 @@ namespace TributaryGit.Mendix
             if (!string.IsNullOrEmpty(output))
                 return string.IsNullOrEmpty(head) ? "→ $" + output : $"{head} → ${output}";
             return head;
+        }
+
+        /// <summary>
+        ///     What Studio Pro's Edit › Find locates an element by: its name; for a microflow activity the variable it
+        ///     creates (unique in the microflow); else a caption someone typed (not the generated "Activity").
+        /// </summary>
+        private static string FindKeyOf(BsonDocument doc)
+        {
+            var name = doc.GetString("Name");
+            if (!string.IsNullOrEmpty(name))
+                return name;
+
+            var type = doc.GetString("$Type");
+            if (type.EndsWith("ActionActivity", StringComparison.Ordinal) && doc["Action"] is BsonDocument action)
+            {
+                foreach (var key in s_outputVariableKeys)
+                {
+                    if (action[key] is string v && !string.IsNullOrEmpty(v))
+                        return v;
+                }
+            }
+
+            if (doc["Caption"] is string caption && !string.IsNullOrWhiteSpace(caption) && caption != "Activity" && doc["AutoGenerateCaption"] is not true)
+                return caption.Trim();
+            return string.Empty;
         }
 
         private static string Humanize(string key)

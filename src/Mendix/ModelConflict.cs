@@ -128,6 +128,9 @@ namespace TributaryGit.Mendix
         public string Key { get; init; } = string.Empty;
         public string Element { get; init; } = string.Empty;
         public string Name { get; init; } = string.Empty;
+
+        /// <summary>What Studio Pro's Edit › Find locates it by (name, activity output variable or custom caption).</summary>
+        public string FindKey { get; init; } = string.Empty;
         public string Type { get; init; } = string.Empty;
         public string Location { get; init; } = string.Empty;
         public int Depth { get; init; }
@@ -216,9 +219,48 @@ namespace TributaryGit.Mendix
         {
             if (Document == null)
                 return null;
-            if (element == null || element.MineStatus == "Deleted" || string.IsNullOrEmpty(element.Name))
+            var key = string.IsNullOrEmpty(element?.FindKey) ? element?.Name : element.FindKey;
+            if (element == null || element.MineStatus == "Deleted" || string.IsNullOrEmpty(key))
                 return Document;
-            return Document.WithElement(element.Name, DocumentAsFound);
+            return Document.WithElement(key, DocumentAsFound);
+        }
+
+        /// <summary>The current branch (to find the Studio Pro window by its title when needed).</summary>
+        public string Branch { get; set; } = string.Empty;
+
+        /// <summary>How Studio Pro's change list for this document names <paramref name="element"/> (to select it there).</summary>
+        public StudioProBridge.ChangesElementHint ChangesHint(ModelConflictElement element)
+        {
+            static string Status(string s) => string.IsNullOrEmpty(s) ? "-" : s;
+            static string Kind(ModelConflictElement e)
+            {
+                if (e.Type.EndsWith("ActionActivity", StringComparison.Ordinal))
+                    return "activity";
+                var label = e.Element;
+                var cut = label.IndexOfAny(['\'', '(', '"']);
+                return (cut > 0 ? label[..cut] : label).Trim();
+            }
+
+            var kind = Kind(element);
+            // An activity's entity ("(AdminMasterData.History → ...)"): Studio Pro's caption shows "History".
+            var entity = System.Text.RegularExpressions.Regex.Match(element.Element, @"\(([A-Za-z0-9_]+)\.([A-Za-z0-9_]+)");
+            var elements = _items.OfType<ModelConflictElement>().ToList();
+            var same = elements.Where(e => Status(e.MineStatus) == Status(element.MineStatus) && Status(e.TheirsStatus) == Status(element.TheirsStatus) && Kind(e) == kind).ToList();
+
+            return new StudioProBridge.ChangesElementHint
+            {
+                Local = Status(element.MineStatus),
+                Server = Status(element.TheirsStatus),
+                // The name in quotes, else the first quoted text of the label ("Data grid 'grid4'"); not for activities,
+                // whose stored caption is not what Studio Pro shows.
+                Quoted = !string.IsNullOrEmpty(element.Name) ? element.Name
+                    : kind == "activity" ? string.Empty
+                    : System.Text.RegularExpressions.Regex.Match(element.Element, "'([^']+)'").Groups[1].Value,
+                Contains = entity.Success ? entity.Groups[2].Value : string.Empty,
+                Kind = kind,
+                Ordinal = Math.Max(0, same.IndexOf(element)),
+                Open = ChangesPaneItem is "Settings" or "Security" or "Navigation",
+            };
         }
 
         /// <summary>The property shown in full in the comparison pane.</summary>
@@ -833,6 +875,7 @@ namespace TributaryGit.Mendix
                     Key = any.Key,
                     Element = any.Element,
                     Name = any.Name,
+                    FindKey = any.FindKey,
                     Type = any.Type,
                     Location = any.Location,
                     Depth = any.Depth,
@@ -913,6 +956,7 @@ namespace TributaryGit.Mendix
                 Key = m.Key,
                 Element = m.Status == "Deleted" ? t.Element : m.Element,
                 Name = string.IsNullOrEmpty(m.Name) ? t.Name : m.Name,
+                FindKey = string.IsNullOrEmpty(m.FindKey) || m.Status == "Deleted" ? t.FindKey : m.FindKey,
                 Type = m.Type,
                 Location = m.Status == "Deleted" ? t.Location : m.Location,
                 Depth = m.Depth,

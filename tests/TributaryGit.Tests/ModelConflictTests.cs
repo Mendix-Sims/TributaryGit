@@ -97,6 +97,29 @@ namespace TributaryGit.Tests
         }
 
         [Fact]
+        public void Activities_AreFoundInStudioProByTheirOutputVariable()
+        {
+            var flowId = Guid.NewGuid();
+            var activityId = Guid.NewGuid();
+            byte[] Flow(bool withActivity)
+            {
+                var objects = new List<Bson>();
+                if (withActivity)
+                    objects.Add(new Bson().Id("$ID", activityId).Str("$Type", "Microflows$ActionActivity").Str("Caption", "Activity").Bool("AutoGenerateCaption", true)
+                        .Doc("Action", new Bson().Id("$ID", Guid.NewGuid()).Str("$Type", "Microflows$CreateChangeAction").Str("Entity", "AdminMasterData.History").Str("VariableName", "NewHistory_1")));
+                return Bson.Element("Microflows$Microflow", flowId, "ACT_Log").Doc("ObjectCollection",
+                    new Bson().Id("$ID", Guid.NewGuid()).Str("$Type", "Microflows$MicroflowObjectCollection").Arr("Objects", objects.ToArray())).ToBytes();
+            }
+
+            var b = Flow(false);
+            var m = Flow(true);
+            var c = ModelConflict.Compute(BsonDocument.Parse(b), BsonDocument.Parse(m), BsonDocument.Parse(b), "Microflow", "Local branch", "Server", b, m, b);
+            var activity = Assert.Single(c.AllElements, e => e.Id == activityId);
+            Assert.Equal("NewHistory_1", activity.FindKey);
+            Assert.Contains("AdminMasterData.History → $NewHistory_1", activity.Element);
+        }
+
+        [Fact]
         public void LayoutOnlyCollisions_AreNotConflicts()
         {
             var c = View(Page(), Page(x: 10), Page(x: 20));
@@ -258,6 +281,31 @@ namespace TributaryGit.Tests
                 foreach (var p in e.AllProperties.Where(p => p.IsConflict || e.IsConflict).Take(6))
                     _output.WriteLine($"      {p.Property}: '{Short(p.Original)}' | local '{Short(p.Mine)}' | server '{Short(p.Theirs)}'");
             }
+        }
+
+        /// <summary>
+        ///     Opt-in, drives a running Studio Pro (navigation only): TRIBUTARYGIT_LIVE_SHOW="&lt;repo&gt;|&lt;unit path&gt;|&lt;part of
+        ///     the element label&gt;" shows that element via Studio Pro's Changes pane, as double-click in the conflict view does.
+        /// </summary>
+        [Fact]
+        public async Task Live_ShowElementInStudioPro()
+        {
+            var spec = Environment.GetEnvironmentVariable("TRIBUTARYGIT_LIVE_SHOW");
+            if (string.IsNullOrEmpty(spec))
+                return;
+
+            GitSetup.Ensure();
+            var parts = spec.Split('|');
+            var view = ModelConflict.Create(parts[0], parts[1], "Local branch", "Server");
+            Assert.NotNull(view);
+            view.ShowVisualChanges = true;
+            var element = view.AllElements.First(e => e.Element.StartsWith(parts[2], StringComparison.Ordinal));
+            var hint = view.ChangesHint(element);
+            _output.WriteLine($"element: {element.Element} | hint: local={hint.Local} server={hint.Server} quoted=[{hint.Quoted}] contains=[{hint.Contains}] kind=[{hint.Kind}] ordinal={hint.Ordinal}");
+            _output.WriteLine($"document: {view.ChangesPaneItem} [{view.ChangesPaneModule}] open={hint.Open}");
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            var r = await StudioProBridge.ShowInChangesPaneAsync(MendixProject.Detect(parts[0]).MprFullPath, "FABS-3049/New_Datagrid2", view.ChangesPaneItem, view.ChangesPaneModule, hint);
+            _output.WriteLine($"result: {r} in {watch.Elapsed.TotalSeconds:0.0} s");
         }
 
         private static string Short(string s) => s.Length > 60 ? s[..60] + "…" : s;

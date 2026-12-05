@@ -40,6 +40,33 @@ namespace TributaryGit.Views
             if (target == null || string.IsNullOrEmpty(view.RepoPath))
                 return;
 
+            // Like a user in Studio Pro: Changes pane › the document's row (opens it) › the element's row (selects it).
+            var mpr = Mendix.MendixProject.TryGet(view.RepoPath)?.MprFullPath;
+            if (!string.IsNullOrEmpty(mpr) && !string.IsNullOrEmpty(view.ChangesPaneItem))
+            {
+                Models.Notification.Send(view.RepoPath, $"Showing {element.Element} in Studio Pro…");
+                var hint = element.MineStatus == "Deleted" ? null : view.ChangesHint(element);
+                var r = await Mendix.StudioProBridge.ShowInChangesPaneAsync(mpr, view.Branch, view.ChangesPaneItem, view.ChangesPaneModule, hint);
+                if (r == "OK")
+                    return;
+                if (r == "NOELEMENT")
+                {
+                    Models.Notification.Send(view.RepoPath, $"Studio Pro shows the document's changes; {element.Element} is not in its list (it may only exist on the Server side).");
+                    return;
+                }
+                if (r == "NOFRONT")
+                {
+                    Models.Notification.Send(view.RepoPath, "Studio Pro could not be brought to the front, so nothing was clicked; switch to Studio Pro once and try again.", true);
+                    return;
+                }
+                if (r is "BUSY")
+                {
+                    Models.Notification.Send(view.RepoPath, "Studio Pro has a dialog open that could not be closed; close it and try again.", true);
+                    return;
+                }
+                // NOPANE / NODOC / NOTOPEN / ERROR: open the document (and the element, when it has a name) instead.
+            }
+
             Models.Notification.Send(view.RepoPath, $"Opening {target.Label} in Studio Pro…");
             var error = await Mendix.StudioProBridge.OpenForRepositoryAsync(view.RepoPath, target);
             if (error != null)

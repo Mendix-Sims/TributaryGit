@@ -228,6 +228,14 @@ namespace TributaryGit.Mendix
                     psi.ArgumentList.Add(arg);
                 }
 
+                // The scripts bring Studio Pro to the front; TributaryGit is in front (the user just clicked in it), so it may hand that on.
+                if (OperatingSystem.IsWindows())
+                {
+                    try
+                    { AllowSetForegroundWindow(-1); }
+                    catch { /* best effort */ }
+                }
+
                 using var proc = Process.Start(psi)!;
                 var stdout = proc.StandardOutput.ReadToEndAsync();
                 var stderr = proc.StandardError.ReadToEndAsync();
@@ -264,6 +272,9 @@ namespace TributaryGit.Mendix
                 catch { /* best effort */ }
             }
         }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool AllowSetForegroundWindow(int processId);
 
         private static string Arg(string value) => string.IsNullOrEmpty(value) ? "~" : value; // "-" alone would be read as a parameter name
 
@@ -681,6 +692,14 @@ namespace TributaryGit.Mendix
                 foreach (var arg in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-Mpr", mpr, "-App", Arg(appName), "-Branch", Arg(branch) })
                     psi.ArgumentList.Add(arg);
 
+                // The scripts bring Studio Pro to the front; TributaryGit is in front (the user just clicked in it), so it may hand that on.
+                if (OperatingSystem.IsWindows())
+                {
+                    try
+                    { AllowSetForegroundWindow(-1); }
+                    catch { /* best effort */ }
+                }
+
                 using var proc = Process.Start(psi)!;
                 var stdout = proc.StandardOutput.ReadToEndAsync();
                 _ = proc.StandardError.ReadToEndAsync();
@@ -707,6 +726,428 @@ namespace TributaryGit.Mendix
                 catch { /* best effort */ }
             }
         }
+
+        /// <summary>How to recognise an element in Studio Pro's per-document change list.</summary>
+        public sealed class ChangesElementHint
+        {
+            /// <summary>Studio Pro's "Local branch" / "Server" column: Added, Modified, Deleted, Moved or "-".</summary>
+            public string Local { get; init; } = "-";
+            public string Server { get; init; } = "-";
+
+            /// <summary>Text Studio Pro shows in quotes (a name or caption), or empty.</summary>
+            public string Quoted { get; init; } = string.Empty;
+
+            /// <summary>Other text Studio Pro shows for it (an activity's entity), or empty.</summary>
+            public string Contains { get; init; } = string.Empty;
+
+            /// <summary>The start of Studio Pro's label ("Sequence flow", "Data grid 2"), or "activity" for microflow activities.</summary>
+            public string Kind { get; init; } = string.Empty;
+
+            /// <summary>Among equally good candidates: the how-manieth (0-based), in list order.</summary>
+            public int Ordinal { get; init; }
+
+            /// <summary>
+            ///     Also double-click the element's row: for documents Studio Pro edits in their own window (App security,
+            ///     App settings, Navigation, module security / settings), selecting the row does not open them.
+            /// </summary>
+            public bool Open { get; init; }
+        }
+
+        /// <summary>
+        ///     Shows a document's changes in Studio Pro the way a user does it: Changes pane (via the merge banner's Show
+        ///     conflicts), double-click the document's row (opens it and lists its changed elements), then select the
+        ///     element's row, which makes Studio Pro select the element in the editor. Moves the mouse for the one
+        ///     double-click and puts it back. Returns OK, NODOC (no such row), NOELEMENT (document shown, element not
+        ///     found), NOPANE (no Changes list, e.g. no merge in progress), NOTOPEN, BUSY, NOFRONT (Studio Pro could not be
+        ///     brought to the front, so nothing was clicked) or "ERROR: ...".
+        /// </summary>
+        public static Task<string> ShowInChangesPaneAsync(string mprFullPath, string branch, string item, string module, ChangesElementHint element)
+        {
+            if (!IsSafeText(item) || (!string.IsNullOrEmpty(module) && !IsSafeText(module)))
+                return Task.FromResult("ERROR: unexpected document name");
+
+            string Status(string s) => string.IsNullOrEmpty(s) || s == "-" ? "none" : Arg(Safe(s));
+            string Safe(string s) => !string.IsNullOrEmpty(s) && s.Length <= 120 && s.IndexOfAny(['\r', '\n', '\0', '"', '`']) < 0 ? s : string.Empty;
+            string[] args =
+            [
+                "-Item", item, "-Module", Arg(module ?? string.Empty),
+                // "-" alone would be read as a parameter name: Studio Pro's "no change" goes as "none".
+                "-Local", Status(element?.Local), "-Server", Status(element?.Server),
+                "-Quoted", Arg(Safe(element?.Quoted)), "-Contains", Arg(Safe(element?.Contains)), "-Kind", Arg(Safe(element?.Kind)),
+                "-Ordinal", (element?.Ordinal ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                "-WithElement", element == null ? "0" : "1",
+                "-OpenElement", element?.Open == true ? "1" : "0",
+            ];
+            return RunAppScriptAsync(ShowInChangesScript, mprFullPath, branch, args, 90);
+        }
+
+        private static async Task<string> RunAppScriptAsync(string scriptText, string mprFullPath, string branch, string[] extraArgs, int timeoutSeconds)
+        {
+            if (!IsSupported)
+                return "NOTOPEN";
+
+            var mpr = Path.GetFullPath(mprFullPath);
+            if (!File.Exists(mpr))
+                return "NOTOPEN";
+            if (string.IsNullOrEmpty(branch) || !BranchRegex().IsMatch(branch))
+                branch = string.Empty;
+            var appName = Path.GetFileNameWithoutExtension(mpr);
+            if (appName.IndexOfAny(['\'', '"', '`', '$']) >= 0)
+                appName = string.Empty;
+
+            var script = Path.Combine(Path.GetTempPath(), $"tributarygit-studiopro-{Guid.NewGuid():N}.ps1");
+            try
+            {
+                await File.WriteAllTextAsync(script, scriptText, new System.Text.UTF8Encoding(true)).ConfigureAwait(false);
+                var psi = new ProcessStartInfo
+                {
+                    FileName = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"),
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    WorkingDirectory = Path.GetTempPath(),
+                };
+                foreach (var arg in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-Mpr", mpr, "-App", Arg(appName), "-Branch", Arg(branch) }.Concat(extraArgs))
+                    psi.ArgumentList.Add(arg);
+
+                // The scripts bring Studio Pro to the front; TributaryGit is in front (the user just clicked in it), so it may hand that on.
+                if (OperatingSystem.IsWindows())
+                {
+                    try
+                    { AllowSetForegroundWindow(-1); }
+                    catch { /* best effort */ }
+                }
+
+                using var proc = Process.Start(psi)!;
+                var stdout = proc.StandardOutput.ReadToEndAsync();
+                _ = proc.StandardError.ReadToEndAsync();
+                var exited = proc.WaitForExitAsync();
+                if (await Task.WhenAny(exited, Task.Delay(TimeSpan.FromSeconds(timeoutSeconds))).ConfigureAwait(false) != exited)
+                {
+                    try
+                    { proc.Kill(true); }
+                    catch { /* ignore */ }
+                    return "BUSY";
+                }
+
+                var result = ((await stdout.ConfigureAwait(false)) ?? string.Empty).Trim();
+                return result.Length == 0 ? "ERROR: no output" : result[(result.LastIndexOf('\n') + 1)..].Trim();
+            }
+            catch (Exception e)
+            {
+                return $"ERROR: {e.Message}";
+            }
+            finally
+            {
+                try
+                { File.Delete(script); }
+                catch { /* best effort */ }
+            }
+        }
+
+        private const string ShowInChangesScript = """
+            param([string]$Mpr, [string]$App, [string]$Branch, [string]$Item, [string]$Module, [string]$Local, [string]$Server,
+                  [string]$Quoted, [string]$Contains, [string]$Kind, [int]$Ordinal, [string]$WithElement, [string]$OpenElement)
+            $ErrorActionPreference = 'Stop'
+            try {
+              Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+              Add-Type @"
+            using System; using System.Runtime.InteropServices;
+            public static class TgMouse {
+              [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr v);
+              [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+              [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
+              [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);
+              [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+              [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+              [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+              [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+              [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
+              [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(POINT p);
+              [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h, uint flags);
+              [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr pid);
+              [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool attach);
+              [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
+              public struct POINT { public int X; public int Y; }
+            }
+            "@
+              # Screen positions from UI Automation are physical pixels: click in the same units.
+              [TgMouse]::SetProcessDpiAwarenessContext([IntPtr](-4)) | Out-Null
+              foreach ($v in 'Module', 'Local', 'Server', 'Quoted', 'Contains', 'Kind') { if ((Get-Variable $v).Value -eq '~') { Set-Variable $v '' } }
+              if ($Local -eq 'none') { $Local = '-' }
+              if ($Server -eq 'none') { $Server = '-' }
+              $AE = [System.Windows.Automation.AutomationElement]
+              $TS = [System.Windows.Automation.TreeScope]
+              $CT = [System.Windows.Automation.ControlType]
+              $PC = [System.Windows.Automation.PropertyCondition]
+              $True_ = [System.Windows.Automation.Condition]::TrueCondition
+              $mprNorm = $Mpr.Replace('/', '\').ToLowerInvariant()
+
+              $id = 0
+              foreach ($p in @(Get-CimInstance Win32_Process -Filter "Name='studiopro.exe'")) {
+                if ($p.CommandLine -and $p.CommandLine.Replace('/', '\').ToLowerInvariant().Contains($mprNorm)) { $id = [int]$p.ProcessId; break }
+              }
+              if ($id -eq 0 -and $App -ne '~' -and $Branch -ne '~') {
+                $hits = @(Get-Process studiopro -ErrorAction SilentlyContinue | Where-Object { $t = $_.MainWindowTitle; $t -and $t.StartsWith("$App (") -and ($t.Contains("'$Branch'") -or $t.Contains("($Branch,")) })
+                if ($hits.Count -eq 1) { $id = [int]$hits[0].Id }
+              }
+              if ($id -eq 0) { 'NOTOPEN'; exit 0 }
+              $p = Get-Process -Id $id -ErrorAction SilentlyContinue
+              if (-not $p -or $p.MainWindowHandle -eq 0) { 'NOTOPEN'; exit 0 }
+              $h = $p.MainWindowHandle
+              if ([TgMouse]::IsIconic($h)) { [TgMouse]::ShowWindow($h, 9) | Out-Null; Start-Sleep -Milliseconds 400 }
+              $w = $AE::FromHandle($h)
+
+              # The clicks use the real mouse, so Studio Pro must be in front: TributaryGit (in front when the user
+              # double-clicks) allows this script to bring it forward. Before every click the point is checked to be Studio
+              # Pro's - a click never lands in another window.
+              function Bring-Front {
+                for ($t = 0; $t -lt 3; $t++) {
+                  if ([TgMouse]::GetForegroundWindow() -eq $h) { return $true }
+                  if ([TgMouse]::IsIconic($h)) { [TgMouse]::ShowWindow($h, 9) | Out-Null }
+                  [TgMouse]::SetForegroundWindow($h) | Out-Null
+                  if ([TgMouse]::GetForegroundWindow() -ne $h) {
+                    # Fallback: share input with the window in front for a moment, which lets the call through.
+                    $fg = [TgMouse]::GetWindowThreadProcessId([TgMouse]::GetForegroundWindow(), [IntPtr]::Zero)
+                    $me = [TgMouse]::GetCurrentThreadId()
+                    if ($fg -ne 0 -and $fg -ne $me) {
+                      [TgMouse]::AttachThreadInput($me, $fg, $true) | Out-Null
+                      [TgMouse]::BringWindowToTop($h) | Out-Null; [TgMouse]::SetForegroundWindow($h) | Out-Null
+                      [TgMouse]::AttachThreadInput($me, $fg, $false) | Out-Null
+                    }
+                  }
+                  Start-Sleep -Milliseconds 150
+                }
+                return [TgMouse]::GetForegroundWindow() -eq $h
+              }
+              function Is-Ours([int]$x, [int]$y) {
+                $pt = New-Object TgMouse+POINT; $pt.X = $x; $pt.Y = $y
+                $hw = [TgMouse]::WindowFromPoint($pt)
+                return $hw -ne [IntPtr]::Zero -and [TgMouse]::GetAncestor($hw, 2) -eq $h
+              }
+              # Double-clicks (or one click) at x,y - only when Studio Pro is in front there. $false = not clicked.
+              function Click-At([int]$x, [int]$y, [int]$times) {
+                if (-not (Is-Ours $x $y)) { Bring-Front | Out-Null; Start-Sleep -Milliseconds 100 }
+                if (-not (Is-Ours $x $y)) { return $false }
+                [TgMouse]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 60
+                for ($i = 0; $i -lt $times; $i++) { [TgMouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 20; [TgMouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80 }
+                return $true
+              }
+
+              # Open dialogs are closed first, the way their close button (X) does it - in Studio Pro that cancels them.
+              # Toasts ("Notification Stack") are not dialogs. Nested dialogs close one by one.
+              $winCond = New-Object $PC($AE::ControlTypeProperty, $CT::Window)
+              # Toasts ("Notification Stack") and tooltips (class Popup) are not dialogs.
+              function Get-Dialogs { return @($w.FindAll($TS::Children, $winCond) | Where-Object { $_.Current.Name -ne 'Notification Stack' -and $_.Current.ClassName -ne 'Popup' }) }
+              # Returns $true when every dialog is gone. Also used later: "Show conflicts" opens an "Information" dialog
+              # ("Unresolved conflicts are listed in the changes pane") that blocks every click until it is closed.
+              function Close-Dialogs {
+                for ($round = 0; $round -lt 6; $round++) {
+                  $open = Get-Dialogs
+                  if ($open.Count -eq 0) { return $true }
+                  foreach ($d in $open) {
+                    try { $d.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close() } catch {
+                      $cancel = $d.FindAll($TS::Descendants, (New-Object $PC($AE::ControlTypeProperty, $CT::Button))) | Where-Object { $_.Current.Name -match '^(Cancel|Close|OK)$' } | Select-Object -First 1
+                      if ($cancel) { try { $cancel.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } catch {} }
+                    }
+                  }
+                  Start-Sleep -Milliseconds 250
+                }
+                return (Get-Dialogs).Count -eq 0
+              }
+              if (-not (Close-Dialogs)) { 'BUSY'; exit 0 }
+
+              # One search for all buttons (a full search of Studio Pro's window takes about a second); then only their state is read.
+              $script:buttons = $null
+              function Find-Button($name) {
+                if (-not $script:buttons) {
+                  # Only the buttons used here, filtered by Studio Pro itself (much faster than reading every button).
+                  $names = New-Object System.Windows.Automation.OrCondition(
+                    (New-Object $PC($AE::NameProperty, 'Back')), (New-Object $PC($AE::NameProperty, 'Show conflicts')), (New-Object $PC($AE::NameProperty, 'Go to')))
+                  $script:buttons = @($w.FindAll($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($AE::ControlTypeProperty, $CT::Button)), $names))))
+                }
+                return $script:buttons | Where-Object { $_.Current.Name -eq $name } | Select-Object -First 1
+              }
+              function Is-Enabled($b) { try { return $b -and $b.Current.IsEnabled } catch { return $false } }
+              function Click($b) { $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
+              $gridCond = New-Object $PC($AE::ClassNameProperty, 'CustomEtoDataGrid')
+              $rowCond = New-Object $PC($AE::ControlTypeProperty, $CT::DataItem)
+              # A document's list starts with an element row, or with a "Conflict #1 (list order)" header row.
+              function Is-ElementList($g) {
+                $first = $g.FindFirst($TS::Children, $rowCond)
+                return $first -and $first.Current.Name -match '\.Conflict(Detail|Header)Row$|DetailRow$'
+              }
+              # Opened = the pane now lists the document's elements. (The toolbar is rebuilt then: a button found before cannot tell.)
+              function Is-DetailOpen {
+                try { $g = Get-Grid; return $g -and (Is-ElementList $g) } catch { return $false }
+              }
+              # The Changes pane is looked up once; the list inside it is replaced when a document is opened, and found
+              # again from the pane (about 15 ms, against about 500 ms for a search of the whole window).
+              $script:pane = $null
+              function Get-Grid {
+                if ($script:pane) { try { $g = $script:pane.FindFirst($TS::Descendants, $gridCond); if ($g) { return $g } } catch { } }
+                $g = $w.FindFirst($TS::Descendants, $gridCond)
+                if ($g) {
+                  $e = $g
+                  for ($i = 0; $i -lt 8 -and $e; $i++) {
+                    $e = [System.Windows.Automation.TreeWalker]::RawViewWalker.GetParent($e)
+                    if ($e -and $e.Current.ClassName -eq 'ToolWindow') { $script:pane = $e; break }
+                  }
+                }
+                return $g
+              }
+              function Cells($row) { return @($row.FindAll($TS::Children, $True_) | ForEach-Object { $_.Current.Name } | Where-Object { $_ -and -not $_.StartsWith('Item: ') }) }
+
+              # 1. The Changes list: the merge banner's "Show conflicts" brings it up; from a document's list, go Back.
+              # "Show conflicts" shows the Changes pane filtered to the conflicted documents (a short list instead of every
+              # change). It reloads the list: wait until it has settled before touching it.
+              $show = Find-Button 'Show conflicts'
+              if (Is-Enabled $show) { Click $show }
+              $back = Find-Button 'Back'
+              if (Is-Enabled $back) { Click $back }
+              $grid = $null; $lastCount = -1
+              for ($k = 0; $k -lt 50; $k++) {
+                Start-Sleep -Milliseconds 150
+                if ((Get-Dialogs).Count -gt 0) { if (-not (Close-Dialogs)) { 'BUSY'; exit 0 }; $lastCount = -1; continue }
+                $grid = Get-Grid
+                if (-not $grid) { continue }
+                # Settled = the same list, with the same number of rows, twice in a row.
+                $count = "$($grid.GetRuntimeId() -join '.')/$($grid.GetCurrentPattern([System.Windows.Automation.GridPattern]::Pattern).Current.RowCount)"
+                # (Still a document's element list = "Back" has not taken effect yet.)
+                if ($count -eq $lastCount -and -not $count.EndsWith('/0') -and -not (Is-ElementList $grid)) { break }
+                $lastCount = $count
+              }
+              if (-not $grid) { 'NOPANE'; exit 0 }
+              if (-not (Close-Dialogs)) { 'BUSY'; exit 0 }
+
+              # 2. The document's row, scrolled fully into view.
+              function Is-DocRow($row) {
+                $c = Cells $row
+                if ($c -notcontains $Item) { return $false }
+                if ($Module) { return $c -contains $Module }
+                return @($c | Where-Object { $_ -ne $Item -and $_ -notmatch '^(Conflicted|Modified|Added|Deleted|Moved)$' -and -not $_.StartsWith('You ') }).Count -eq 0
+              }
+              $gr = $grid.Current.BoundingRectangle
+              $sp = $grid.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+              $docRow = $null
+              $itemCond = New-Object $PC($AE::NameProperty, $Item)
+              # Page by page from the top, like Page Down: a page never skips a row. (Scrolling to a percentage does: in the
+              # "Show conflicts" view Studio Pro rounds it to whole percents, about 11 rows in a list of 1100.)
+              $gridId = $grid.GetRuntimeId() -join '.'
+              if ($sp.Current.VerticallyScrollable) { $sp.SetScrollPercent(-1, 0); Start-Sleep -Milliseconds 60 }
+              for ($page = 0; $page -lt 500 -and -not $docRow; $page++) {
+                # Studio Pro may replace the list after "Show conflicts" (a list found too early stays empty): use the current one.
+                $now = Get-Grid
+                if ($now -and ($now.GetRuntimeId() -join '.') -ne $gridId) {
+                  $grid = $now; $gridId = $grid.GetRuntimeId() -join '.'
+                  $gr = $grid.Current.BoundingRectangle
+                  $sp = $grid.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+                  if ($sp.Current.VerticallyScrollable) { $sp.SetScrollPercent(-1, 0); Start-Sleep -Milliseconds 60 }
+                }
+                # Only cells named like the document are looked at (reading every row's cells is slow).
+                foreach ($hit in $grid.FindAll($TS::Descendants, $itemCond)) {
+                  $r = [System.Windows.Automation.TreeWalker]::RawViewWalker.GetParent($hit)
+                  if (-not $r -or -not (Is-DocRow $r)) { continue }
+                  $rb = $r.Current.BoundingRectangle
+                  if ($rb.Top -ge $gr.Top -and $rb.Bottom -le $gr.Bottom) { $docRow = $r; break }
+                }
+                if ($docRow -or -not $sp.Current.VerticallyScrollable) { break }
+                $before = $sp.Current.VerticalScrollPercent
+                if ($before -ge 99.999) { break }
+                $sp.Scroll([System.Windows.Automation.ScrollAmount]::NoAmount, [System.Windows.Automation.ScrollAmount]::LargeIncrement)
+                Start-Sleep -Milliseconds 40
+                if ($sp.Current.VerticalScrollPercent -eq $before) { break }
+              }
+              if (-not $docRow) { 'NODOC'; exit 0 }
+
+              # 3. Open it like a user: a click (activates Studio Pro), then a double-click. The mouse is put back.
+              $cell = $docRow.FindFirst($TS::Children, (New-Object $PC($AE::NameProperty, $Item)))
+              $cb = $cell.Current.BoundingRectangle
+              $x = [int]($cb.Left + $cb.Width / 2); $y = [int]($cb.Top + $cb.Height / 2)
+              $old = New-Object TgMouse+POINT; [TgMouse]::GetCursorPos([ref]$old) | Out-Null
+              if (-not (Close-Dialogs)) { 'BUSY'; exit 0 }
+              if (-not (Bring-Front)) { 'NOFRONT'; exit 0 }
+              if (-not (Click-At $x $y 1)) { [TgMouse]::SetCursorPos($old.X, $old.Y) | Out-Null; 'NOFRONT'; exit 0 }
+              Start-Sleep -Milliseconds 900
+              $opened = $false
+              for ($attempt = 0; $attempt -lt 3 -and -not $opened; $attempt++) {
+                if (-not (Close-Dialogs)) { [TgMouse]::SetCursorPos($old.X, $old.Y) | Out-Null; 'BUSY'; exit 0 }
+                if (-not (Click-At $x $y 2)) { [TgMouse]::SetCursorPos($old.X, $old.Y) | Out-Null; 'NOFRONT'; exit 0 }
+                # The first double-click after the activating click often does not register: retry soon.
+                $wait = if ($attempt -eq 0) { 5 } else { 12 }
+                for ($k = 0; $k -lt $wait -and -not $opened; $k++) { Start-Sleep -Milliseconds 200; $opened = Is-DetailOpen }
+                if (-not $opened) { Start-Sleep -Milliseconds 300 }
+              }
+              [TgMouse]::SetCursorPos($old.X, $old.Y) | Out-Null
+              if (-not $opened) { 'NODOC'; exit 0 }
+              if ($WithElement -ne '1') { 'OK'; exit 0 }
+
+              # 4. The element's row in the document's list; selecting it selects the element in the editor.
+              Start-Sleep -Milliseconds 400
+              $grid = Get-Grid
+              $ic = $grid.GetCurrentPattern([System.Windows.Automation.ItemContainerPattern]::Pattern)
+              $rows = @(); $seen = @{}; $row = $null
+              for ($n = 0; $n -lt 3000; $n++) {
+                $row = $ic.FindItemByProperty($row, $null, $null)
+                if (-not $row) { break }
+                $key = [string]::Join(',', $row.GetRuntimeId()); if ($seen.ContainsKey($key)) { break }; $seen[$key] = 1
+                try { $row.GetCurrentPattern([System.Windows.Automation.VirtualizedItemPattern]::Pattern).Realize() } catch {}
+                $c = Cells $row
+                if ($c.Count -ge 3) { $rows += ,@($row, $c[0], $c[1], $c[2]) }
+              }
+
+              $best = -1; $cands = @()
+              foreach ($rc in $rows) {
+                $text = $rc[1]; $score = 0
+                # Status columns: both as expected is best; Studio Pro may also split a change into a Local and a Server row.
+                if ($rc[2] -eq $Local -and $rc[3] -eq $Server) { $score += 2 }
+                elseif (($Local -ne '-' -and $rc[2] -eq $Local) -or ($Server -ne '-' -and $rc[3] -eq $Server)) { $score += 1 }
+                # Names show bare ('grid5') or qualified ('Module.Entity_Association').
+                if ($Quoted -and ($text.Contains("'$Quoted'") -or $text.Contains(".$Quoted'") -or $text.Contains('"' + $Quoted + '"'))) { $score += 10 }
+                if ($Contains -and $text.Contains($Contains)) { $score += 3 }
+                if ($Kind -eq 'activity') { if ($text -match ' activity( |$)') { $score += 4 } }
+                elseif ($Kind -and $text.StartsWith($Kind, [StringComparison]::OrdinalIgnoreCase)) { $score += 4 }
+                if ($score -gt $best) { $best = $score; $cands = @($rc[0]) } elseif ($score -eq $best) { $cands += $rc[0] }
+              }
+              if ($best -lt 1) { $cands = @() }   # nothing points at any row
+              if ($cands.Count -eq 0) { 'NOELEMENT'; exit 0 }
+              $pick = $cands[[Math]::Min($Ordinal, $cands.Count - 1)]
+              try { $pick.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView() } catch {}
+              $pick.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+
+              # Selecting the row selects the element in the open editor - but some documents (enumerations) are not opened
+              # by the double-click: then "Go to", as a user would, opens the document at the selected element.
+              if ($OpenElement -ne '1') {
+                Start-Sleep -Milliseconds 300
+                $tabCond = New-Object System.Windows.Automation.AndCondition((New-Object $PC($AE::ControlTypeProperty, $CT::TabItem)), (New-Object $PC($AE::NameProperty, "$Item [$Module]")))
+                $tabOpen = $Module -and $w.FindFirst($TS::Descendants, $tabCond)
+                if (-not $tabOpen) {
+                  $scope = if ($script:pane) { $script:pane } else { $w }
+                  $goTo = $scope.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.AndCondition((New-Object $PC($AE::ControlTypeProperty, $CT::Button)), (New-Object $PC($AE::NameProperty, 'Go to')))))
+                  if ($goTo -and $goTo.Current.IsEnabled) { try { Click $goTo } catch { } }
+                }
+              }
+
+              # Documents with their own window (App security, settings, navigation): a double-click on the row opens it.
+              if ($OpenElement -eq '1') {
+                Start-Sleep -Milliseconds 300
+                $cellEl = @($pick.FindAll($TS::Children, $True_) | Where-Object { $_.Current.Name -and -not $_.Current.Name.StartsWith('Item: ') -and -not $_.Current.IsOffscreen }) | Select-Object -First 1
+                if (-not $cellEl) { 'OK'; exit 0 }
+                $rb = $cellEl.Current.BoundingRectangle
+                $gr = $grid.Current.BoundingRectangle
+                if ($rb.Top -lt $gr.Top -or $rb.Bottom -gt $gr.Bottom) { 'OK'; exit 0 }
+                $x = [int]($rb.Left + [Math]::Min(60, $rb.Width / 2)); $y = [int]($rb.Top + $rb.Height / 2)
+                $old = New-Object TgMouse+POINT; [TgMouse]::GetCursorPos([ref]$old) | Out-Null
+                $clicked = Click-At $x $y 2
+                [TgMouse]::SetCursorPos($old.X, $old.Y) | Out-Null
+                if (-not $clicked) { 'NOFRONT'; exit 0 }
+              }
+              'OK'
+            } catch {
+              "ERROR: $($_.Exception.Message)"
+            }
+            """;
 
         /// <summary>The name Studio Pro's Changes pane shows for a document.</summary>
         public static string ChangesPaneName(string type, string name) => type switch

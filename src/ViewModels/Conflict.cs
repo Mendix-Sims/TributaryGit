@@ -94,7 +94,10 @@ namespace TributaryGit.ViewModels
                     var theirsLabel = string.IsNullOrEmpty(source) || source.StartsWith("origin/", System.StringComparison.Ordinal) || source.Contains("/") ? "Server" : source;
                     var view = await Mendix.ModelConflict.TryCreateAsync(repo.FullPath, change.Path, "Local branch", theirsLabel).ConfigureAwait(false);
                     if (view != null)
+                        {
+                        view.Branch = repo.CurrentBranch?.Name ?? string.Empty;
                         Dispatcher.UIThread.Post(() => ModelView = view);
+                    }
                 });
             }
 
