@@ -955,12 +955,12 @@
                 <v:StashesPage DataContext="{Binding StashesPage, Mode=OneWay}"/>
               </Border>
 
-              <!-- Auto-Fetch Notification -->
-              <Border Padding="12" HorizontalAlignment="Center" VerticalAlignment="Center" Effect="drop-shadow(0 0 12 #A0000000)" IsVisible="{Binding IsAutoFetching}">
+              <!-- Auto-Fetch Notification: small, in the corner, and click-through (it runs every few minutes) -->
+              <Border Padding="12" HorizontalAlignment="Right" VerticalAlignment="Bottom" IsHitTestVisible="False" Effect="drop-shadow(0 0 6 #60000000)" IsVisible="{Binding IsAutoFetching}">
                 <Border Background="{DynamicResource Brush.Popup}" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource Brush.PopupBorder}">
-                  <StackPanel Orientation="Vertical" Margin="16,8">
-                    <TextBlock Text="{DynamicResource Text.Repository.AutoFetching}"/>
-                    <ProgressBar Margin="0,8,0,0"
+                  <StackPanel Orientation="Vertical" Margin="10,6">
+                    <TextBlock Text="{DynamicResource Text.Repository.AutoFetching}" FontSize="11"/>
+                    <ProgressBar Margin="0,6,0,0" Height="3" MinHeight="3"
                                  HorizontalAlignment="Stretch"
                                  IsIndeterminate="{Binding IsAutoFetching}"
                                  Background="{DynamicResource Brush.FG2}" Foreground="{DynamicResource Brush.Accent}"

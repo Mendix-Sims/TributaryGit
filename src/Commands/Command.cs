@@ -35,6 +35,9 @@ namespace TributaryGit.Commands
         // Only used in `ExecAsync` mode.
         public CancellationToken CancellationToken { get; set; } = CancellationToken.None;
         public bool RaiseError { get; set; } = true;
+
+        /// <summary>Runs without the user asking (auto-fetch): never prompts for credentials or passphrases.</summary>
+        public bool Background { get; set; } = false;
         public Models.ICommandLog Log { get; set; } = null;
 
         public async Task<bool> ExecAsync()
@@ -222,6 +225,19 @@ namespace TributaryGit.Commands
             start.Environment.Add("TRIBUTARYGIT_LAUNCH_AS_ASKPASS", "TRUE");
             if (!OperatingSystem.IsLinux())
                 start.Environment.Add("DISPLAY", "required");
+
+            // A background command must not pop up a sign-in window or ask for a passphrase: it fails instead (and
+            // is retried at the next interval). Credentials already stored are still used.
+            if (Background)
+            {
+                start.Environment["GIT_TERMINAL_PROMPT"] = "0";
+                start.Environment["GCM_INTERACTIVE"] = "never";
+                start.Environment["SSH_ASKPASS_REQUIRE"] = "never";
+                start.Environment.Remove("SSH_ASKPASS");   // git also asks for passwords through it
+                start.Environment.Remove("TRIBUTARYGIT_LAUNCH_AS_ASKPASS");
+                if (!start.Environment.ContainsKey("GIT_SSH_COMMAND"))
+                    start.Environment.Add("GIT_SSH_COMMAND", string.IsNullOrEmpty(SSHKey) ? "ssh -o BatchMode=yes" : $"ssh -i '{SSHKey}' -o BatchMode=yes");
+            }
 
             // If an SSH private key was provided, sets the environment.
             if (!start.Environment.ContainsKey("GIT_SSH_COMMAND") && !string.IsNullOrEmpty(SSHKey))

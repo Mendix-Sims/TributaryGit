@@ -2222,7 +2222,7 @@ namespace TributaryGit.ViewModels
                 log = CreateLog("Auto-Fetch");
 
                 foreach (var remote in remotes)
-                    await new Commands.Fetch(FullPath, remote).Use(log).ExecAsync();
+                    await new Commands.Fetch(FullPath, remote) { Background = true }.Use(log).ExecAsync();
 
                 _lastFetchTime = DateTime.Now;
             }

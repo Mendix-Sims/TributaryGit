@@ -22,6 +22,17 @@ namespace TributaryGit.ViewModels
                 _instance = Load();
                 _instance._isLoading = false;
 
+                // Preferences saved before auto-fetch was on by default say "off": switch it on once. Turning it off
+                // afterwards sticks.
+                if (!_instance.AutoFetchDefaultApplied)
+                {
+                    _instance.EnableAutoFetch = true;
+                    if (_instance.AutoFetchInterval == 10)
+                        _instance.AutoFetchInterval = 5;
+                    _instance.AutoFetchDefaultApplied = true;
+                    _instance._saveWhenModifiable = true;
+                }
+
                 _instance.PrepareGit();
                 _instance.PrepareShellOrTerminal();
                 _instance.PrepareExternalDiffMergeTool();
@@ -260,17 +271,25 @@ namespace TributaryGit.ViewModels
             set;
         } = false;
 
+        // On by default, every 5 minutes: remote changes show up without fetching by hand (like Studio Pro).
         public bool EnableAutoFetch
         {
             get;
             set;
-        } = false;
+        } = true;
 
         public int AutoFetchInterval
         {
             get;
             set;
-        } = 10;
+        } = 5;
+
+        /// <summary>Set once the on-by-default auto-fetch was applied to preferences saved by an older version.</summary>
+        public bool AutoFetchDefaultApplied
+        {
+            get;
+            set;
+        } = false;
 
         public bool IgnoreWhitespaceChangesInDiff
         {
@@ -490,6 +509,13 @@ namespace TributaryGit.ViewModels
         public void SetCanModify()
         {
             _isReadonly = false;
+            if (_saveWhenModifiable)
+            {
+                _saveWhenModifiable = false;
+                try
+                { Save(); }
+                catch { /* saved again on the next change */ }
+            }
         }
 
         public bool IsGitConfigured()
@@ -808,6 +834,7 @@ namespace TributaryGit.ViewModels
 
         private bool _isLoading = true;
         private bool _isReadonly = true;
+        private bool _saveWhenModifiable = false;
         private string _locale = "en_US";
         private string _theme = "Default";
         private string _themeOverrides = string.Empty;
